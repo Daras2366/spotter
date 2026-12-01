@@ -1,0 +1,27 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+pytest-cache-files-*/
+*.py[cod]
+
+# Environment variables
+.env
+.env.*
+
+# Pretrained model files
+models/*.task
+
+# Datasets and recordings
+data/
+datasets/
+recordings/
+
+# IDE and OS files
+.vscode/
+.DS_Store
+Thumbs.db
