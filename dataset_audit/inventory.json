@@ -1,0 +1,86 @@
+{
+  "status_meaning": {
+    "confirmed": "Verified against an official dataset page, paper, repository, or downloaded source annotation",
+    "unverified": "Official public material does not establish this detail; do not infer it",
+    "unavailable": "Not supplied as an annotation in the inspected official source"
+  },
+  "datasets": [
+    {
+      "name": "MM-Fit",
+      "source": ["https://mmfit.github.io/", "https://vradu.uk/publications/UbiComp2020.pdf"],
+      "exercises": {"status": "confirmed", "value": "Squat, push-up, seated dumbbell shoulder press, dumbbell lunge, standing dumbbell row, sit-up, seated overhead dumbbell triceps extension, alternating weighted bicep curl, seated dumbbell lateral raise, jumping jack"},
+      "participants_samples": {"status": "confirmed", "value": "10 participants; 21 sessions; 616 sets; 6160 repetitions total across exercises"},
+      "rep_boundaries": {"status": "unavailable", "value": "Set boundaries and set-level rep counts are given, but no per-repetition intervals found"},
+      "quality_labels": {"status": "unavailable", "value": "No good/bad or specific-error form annotations reported"},
+      "views_formats": {"status": "confirmed", "value": "Two 30 Hz RGB-D cameras; 2D/3D pose plus synchronized wearable sensor streams"},
+      "access_license": {"status": "unverified", "value": "Public download link; data license not established (repository MIT license applies to code, not necessarily data)"},
+      "questions": "Confirm per-exercise sample counts and exact archive/annotation layout before integration"
+    },
+    {
+      "name": "REHAB24-6",
+      "source": ["https://zenodo.org/records/13305826", "https://zenodo.org/records/13305826/files/Segmentation.txt?download=1"],
+      "exercises": {"status": "confirmed", "value": "Right arm abduction, arm VW, table push-up, leg abduction, leg lunge, squat; no curl or shoulder press"},
+      "participants_samples": {"status": "confirmed", "value": "10 participants; 65 recordings; 1072 annotated reps, including 195 squat reps from 9 participants"},
+      "rep_boundaries": {"status": "confirmed", "value": "First and last 30 FPS frame per repetition in Segmentation.csv"},
+      "quality_labels": {"status": "confirmed", "value": "Binary correctness per rep; no named specific-error field"},
+      "views_formats": {"status": "confirmed", "value": "Two orthogonal 30 FPS RGB cameras, horizontal Camera17 and vertical Camera18; 2D/3D joints and markers; CSV with subject, orientation, lighting, subtype and other metadata"},
+      "access_license": {"status": "confirmed", "value": "Small annotation files directly downloadable; CC BY-NC 4.0 plus record text restricts academic/nonprofit noncommercial research and requests contact for commercial use"},
+      "questions": "Check frame alignment and pose quality on approved small video sample before model work; specific mistakes were elicited but not labeled individually"
+    },
+    {
+      "name": "Fit3D",
+      "source": ["https://fit3d.imar.ro/fit3d", "https://fit3d.imar.ro/legal"],
+      "exercises": {"status": "confirmed", "value": "47 exercise types grouped as warmups, barbell, dumbbell and equipment-free; exact public per-exercise name list and Spotter variant match unverified"},
+      "participants_samples": {"status": "confirmed", "value": "Public page lists 8 training and 3 test subjects; 611 recordings, each with more than 5 reps"},
+      "rep_boundaries": {"status": "confirmed", "value": "Individual repetition time intervals and exercise name for each recording"},
+      "quality_labels": {"status": "unverified", "value": "No public per-rep good/bad or specific-error annotation schema confirmed"},
+      "views_formats": {"status": "confirmed", "value": "Four RGB views, 900x900 at 50 FPS; 25-joint 3D skeleton, motion capture and fitted meshes"},
+      "access_license": {"status": "confirmed", "value": "Noncommercial scientific research/education license, no redistribution; commercial model training prohibited without separate license"},
+      "questions": "Obtain permitted metadata and verify precise curl/squat/press names, subject totals and form annotation fields"
+    },
+    {
+      "name": "QEVD",
+      "source": ["https://www.qualcomm.com/developer/software/qevd-dataset", "https://www.qualcomm.com/developer/software/qevd-dataset/downloads"],
+      "exercises": {"status": "confirmed", "value": "FIT-300K covers 148 exercise classes with about 10 variations each; complete class list inaccessible from inspected page"},
+      "participants_samples": {"status": "confirmed", "value": "289k exercise clips plus 14k everyday clips; FIT-COACH 149 workout videos; benchmark 74 workout videos"},
+      "rep_boundaries": {"status": "unverified", "value": "Short clips are 2–10 seconds; no explicit per-repetition boundary schema confirmed"},
+      "quality_labels": {"status": "confirmed", "value": "Fine-grained exercise attributes include common mistakes and modified form; coach feedback exists, but exact Spotter error classes unverified"},
+      "views_formats": {"status": "unverified", "value": "Video clips and JSON additional worker-ID labels listed; camera view and exact annotation schema not verified"},
+      "access_license": {"status": "confirmed", "value": "Research-use data license; split archives on official downloads page; no large files downloaded"},
+      "questions": "Retrieve official small class list and verify participant IDs, exact curl/squat/press variants and per-error counts"
+    },
+    {
+      "name": "Multi-View Fitness",
+      "source": ["https://data.mendeley.com/datasets/kgbb3yn47p/3"],
+      "exercises": {"status": "confirmed", "value": "Standing dumbbell side bend, bent-over dumbbell row, alternating dumbbell bicep curl, standard push-up, standing dumbbell shoulder press, bodyweight squat, overhead dumbbell triceps extension"},
+      "participants_samples": {"status": "confirmed", "value": "26 subjects; exact unique video and repetition counts unverified"},
+      "rep_boundaries": {"status": "unavailable", "value": "No per-repetition intervals advertised"},
+      "quality_labels": {"status": "confirmed", "value": "Good/bad form in file names; no named specific-error labels"},
+      "views_formats": {"status": "confirmed", "value": "Smartphone MP4 in gym; front, side and diagonal; subject/exercise/quality/view encoded in filename; three folder layouts duplicate the same video files"},
+      "access_license": {"status": "confirmed", "value": "Mendeley v3, CC BY 4.0; raw video downloads not performed"},
+      "questions": "Get unique file inventory/size and participant-by-exercise balance before considering pilot"
+    },
+    {
+      "name": "Fitness-AQA",
+      "source": ["https://github.com/ParitoshParmar/Fitness-AQA", "https://www.ecva.net/papers/eccv_2022/papers_ECCV/papers/136980104.pdf"],
+      "exercises": {"status": "confirmed", "value": "BackSquat, OverheadPress and BarbellRow; no bicep curl; press implement differs from Spotter's dumbbell press"},
+      "participants_samples": {"status": "unverified", "value": "Exact unique participant and released clip counts not confirmed from public annotation files"},
+      "rep_boundaries": {"status": "confirmed", "value": "Source videos processed into single-repetition clips; original-video frame boundaries not verified"},
+      "quality_labels": {"status": "confirmed", "value": "Expert-annotated specific exercise errors, not merely binary form"},
+      "views_formats": {"status": "confirmed", "value": "In-the-wild gym video at varied camera angles, with occlusion; detailed released file schema inaccessible before access grant"},
+      "access_license": {"status": "confirmed", "value": "Request via Google Form; noncommercial-only terms in official repository"},
+      "questions": "Request access, inspect label ontology/counts, subject IDs and ability to make leakage-safe splits"
+    },
+    {
+      "name": "EC3D",
+      "source": ["https://openaccess.thecvf.com/content/ACCV2022/papers/Zhao_3D_Pose_Based_Feedback_For_Physical_Exercises_ACCV_2022_paper.pdf", "https://github.com/Jacoo-Zhao/3D-Pose-Based-Feedback-For-Physical-Exercises"],
+      "exercises": {"status": "confirmed", "value": "Squat, lunge, plank; no curl or shoulder press"},
+      "participants_samples": {"status": "confirmed", "value": "4 subjects; 132 squat, 127 lunge and 103 plank sequences"},
+      "rep_boundaries": {"status": "unverified", "value": "Sequence-level actions described; exact repetition boundary annotations not confirmed"},
+      "quality_labels": {"status": "confirmed", "value": "Named errors: squat feet too wide, knees inward, not low enough, front bent; lunge not low enough, knee passes toe; plank arched or hunched back; correct classes also present"},
+      "views_formats": {"status": "confirmed", "value": "Four 1920x1080 30 FPS GoPro views and 2D/3D pose"},
+      "access_license": {"status": "unverified", "value": "Project repository links dataset via Google Drive; clear dataset-use license not established"},
+      "questions": "Verify accessible annotation schema, reuse license, subject-level split feasibility and error counts"
+    }
+  ]
+}

@@ -1,8 +1,49 @@
-# Spotter — Phase 3: standing curl repetitions
+# Spotter — through Phase 6
+
+Spotter is a learning project for pose-based exercise analysis. Its eventual goal is to identify specific mistakes in bicep curls, bodyweight squats, and dumbbell shoulder presses using trained models. **The current live webcam application is a standing-curl prototype with a handcrafted repetition tracker.** The initial trained Random Forest is an **offline squat completion-event benchmark**; it is not integrated into the webcam application and does not classify form errors.
+
+## Current architecture and status
+
+`webcam.py → pose_detector.py → curl_features.py → repetition_tracker.py` is the live, single-person curl path. It displays pose landmarks, measurements, and heuristic counts without recording camera video. The separate offline path is `dataset_audit → offline video/annotation processing → training causal windows → rule and Random Forest event evaluation`. It reads licensed squat recordings from local ignored storage. The curl tracker does not generate squat ground truth.
+
+The [dataset inventory](dataset_audit/inventory.json) covers MM-Fit, REHAB24-6, Fit3D, QEVD, Multi-View Fitness, Fitness-AQA, and EC3D; [audit details](dataset_audit/README.md) distinguish confirmed, unverified, and unavailable fields. The pilot uses [REHAB24-6](https://zenodo.org/records/13305826), whose record states CC BY-NC 4.0 and academic/nonprofit noncommercial use. Source media, annotations, participant-level processed data, plots, and model weights stay local and Git-ignored. The annotation table has 195 squat reps across 9 people (134 correct, 61 incorrect); **correctness is not a training target in Phase 6**. [Offline processing](offline/README.md) covers acquisition, frame alignment, validity masks, and generated files; [training](training/README.md) covers features, grouped validation, and evaluation.
+
+## Reproduce the offline experiment (PowerShell)
+
+Run from the repository root with Python 3.12. The annotation download is small; acquiring the Camera17 MP4s requires approximately 187 MB from the official archive and agreement with its usage terms. The pretrained MediaPipe model is also required for extraction. Existing source and processed data are reused by the commands.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe download_model.py
+.\.venv\Scripts\python.exe -m dataset_audit.download_metadata
+.\.venv\Scripts\python.exe -m offline.acquire_squats --download
+.\.venv\Scripts\python.exe -m offline.process_all_squats
+.\.venv\Scripts\python.exe -m training.experiment
+.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp=.test_tmp
+```
+
+The acquisition command reports the remaining download size and verifies existing files by ZIP CRC. Processing saves original frame indices, source annotations, pose landmarks, feature values and masks in `data/processed/`. The experiment saves its split, configuration, plots, and result JSON under `reports/phase6/`, plus a model under `data/models/phase6/`. None belong in Git.
+
+## Initial squat benchmark
+
+Nine Camera17 videos represent **9 unique people, 195 unique repetitions, and 30,028 decoded frames**. Camera18 is excluded from training because a second view of the same repetition is not an independent example. Seed 42 assigns people 1, 3, 4, 6, 7, 8, 9 to development and people 2, 5 to a held-out test. Model and decoder settings use leave-one-person-out validation within development; median imputation is fit on training people only. Targets come from the original annotation endpoints. Only annotated intervals supply positive or negative supervised frames; unknown footage is excluded from training and unscored for event false positives.
+
+| Held-out metric, 2 people / 42 reps | Random Forest | Squat rule |
+| --- | ---: | ---: |
+| Event precision / recall / F1 (±15 frames) | 0.638 / 0.714 / 0.674 | 0.714 / 0.714 / 0.714 |
+| Matched / extra / missed events | 30 / 17 / 12 | 30 / 12 / 12 |
+| Count MAE / exact-count accuracy | 2.5 / 0 of 2 | 0.0 / 2 of 2 |
+| Mean matched-event latency | −279 ms | −290 ms |
+
+These are preliminary results from just **two held-out participants**, so they are not a reliable estimate for new users or camera settings. A perfect total count can hide poor timing: on person 5, the rule predicted 20 events for 20 source reps but matched only 8; 12 predictions were extra and 12 true events were missed. Events outside verified repetition intervals remain unscored because idle activity has no independent label; a false-events-per-idle-minute rate cannot be computed. The benchmark does not assess squat correctness or specific mistakes.
+
+The remaining work is to review the benchmark, broaden participant and view coverage under the license, improve evaluation with verified activity/idle labels, then consider temporal models and later form-error classifiers. Those later phases are **not implemented**.
+
+## Live curl prototype
 
 This phase shows a single person's pose, real-time **standing bicep curl measurements**, and independent left/right repetition counts over a live webcam image. It uses Google's pretrained **Pose Landmarker Lite** model through the modern MediaPipe Tasks Vision API. It does not judge exercise form or train a Spotter model.
 
-## Run on Windows PowerShell
+### Run on Windows PowerShell
 
 From this repository's root, use the existing Python 3.12 environment:
 

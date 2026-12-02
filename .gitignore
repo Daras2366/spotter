@@ -12,14 +12,39 @@ pytest-cache-files-*/
 # Environment variables
 .env
 .env.*
+.aws/
+*.pem
+*.key
+*credentials*.json
+*secrets*.json
 
 # Pretrained model files
 models/*.task
+*.joblib
+*.pkl
+*.onnx
+*.pt
+*.pth
+*.h5
+*.keras
+*.safetensors
+*.tflite
+*.ckpt
 
 # Datasets and recordings
 data/
 datasets/
 recordings/
+reports/
+.test_tmp/
+spotter_audit_tmp/
+processed/
+artifacts/
+outputs/
+*.tmp
+*.part
+*.log
+*.swp
 
 # IDE and OS files
 .vscode/
