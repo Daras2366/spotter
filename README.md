@@ -1,6 +1,6 @@
-# Spotter — Phase 2: standing curl features
+# Spotter — Phase 3: standing curl repetitions
 
-This phase shows a single person's pose and real-time **standing bicep curl measurements** over a live webcam image. It uses Google's pretrained **Pose Landmarker Lite** model through the modern MediaPipe Tasks Vision API. It does not judge exercise form, count repetitions, or train a Spotter model.
+This phase shows a single person's pose, real-time **standing bicep curl measurements**, and independent left/right repetition counts over a live webcam image. It uses Google's pretrained **Pose Landmarker Lite** model through the modern MediaPipe Tasks Vision API. It does not judge exercise form or train a Spotter model.
 
 ## Run on Windows PowerShell
 
@@ -24,7 +24,15 @@ The feature visibility threshold defaults to **0.6** and the smoothing factor de
 .\.venv\Scripts\python.exe webcam.py --visibility 0.7 --alpha 0.2
 ```
 
-The preview is **mirrored by default**, like a selfie camera. Press **M** to switch between mirrored and unmirrored views. Press **S** to switch between raw and smoothed feature values. Both are calculated and remain available in code. Press **I** to print sample nose, shoulder, elbow, and wrist coordinates in the terminal. Press **Q** to close the preview. To run the automated tests:
+To inspect repetition decisions live, run:
+
+```powershell
+.\.venv\Scripts\python.exe webcam.py --diagnostics
+```
+
+This prints one line per arm and camera frame with its timestamp, raw/smoothed elbow angle and angular velocity, current state (including transitions), count, and the reason a movement is still pending, rejected, or completed. It does not save frames or diagnostic lines. Terminal output can reduce preview FPS while enabled.
+
+The preview is **mirrored by default**, like a selfie camera. Press **M** to switch between mirrored and unmirrored views. Press **S** to switch between raw and smoothed feature values. Both are calculated and remain available in code. Press **I** to print sample nose, shoulder, elbow, and wrist coordinates in the terminal. Press **R** to reset both repetition counts and any active movements. Press **Q** to close the preview. To run the automated tests:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider
@@ -41,11 +49,14 @@ The preview reads camera frames into memory, draws on them, and discards them. I
 | `pose_detector.py` | Owns the CPU MediaPipe landmarker, converts BGR frames to RGB, runs synchronous VIDEO inference, and returns landmark data. Also holds small coordinate and timestamp helpers. |
 | `geometry.py` | Pure functions for distances, vectors, angles, normalized displacement, and time-based angular velocity. Invalid inputs return `None`. |
 | `curl_features.py` | Validates only the landmarks required for each curl feature, calculates left/right raw values, and maintains smoothing and velocity state. |
-| `webcam.py` | Captures camera frames, mirrors only the preview, transforms overlay coordinates, shows FPS and curl measurements, and handles I/S/M/Q keys. |
+| `repetition_tracker.py` | Tracks each arm through curl phases, buffers timestamped raw/smoothed features, and produces repetition summaries without camera or UI dependencies. |
+| `webcam.py` | Captures camera frames, mirrors only the preview, transforms overlay coordinates, shows FPS, curl measurements, counts and phases, and handles I/S/M/R/Q keys. |
 | `tests/test_pose_utils.py` | Tests timestamp ordering, coordinate conversion, and visibility behavior without a camera. |
 | `tests/test_geometry.py` | Checks known angles, invalid geometry, displacement, and angular velocity. |
 | `tests/test_curl_features.py` | Checks visibility, camera aspect ratio, smoothing, and tracking-loss resets with synthetic poses. |
 | `tests/test_webcam_display.py` | Checks mirrored pixel coordinates, overlay placement, panel order, and feature independence from display orientation. |
+| `tests/test_repetition_tracker.py` | Checks full/partial repetitions, pauses, slow motion, noise, tracking loss, independent arms, diagnostics, resets, and feature aggregation with synthetic sequences. |
+| `tests/test_repetition_dynamics.py` | Runs realistic timestamped sequences through Phase 2 style EMA at several frame rates. |
 | `requirements.txt` | Records the package versions inspected in the existing environment. |
 | `.gitignore` | Keeps the environment, caches, editor settings, and downloaded model out of Git. |
 
@@ -98,10 +109,44 @@ The `ExponentialMovingAverage` (EMA) uses `new_smoothed = alpha × current_raw +
 
 Velocity uses the **raw** elbow angles and actual millisecond timestamp differences. It is then smoothed separately for display. Missing points reset that feature's smoothing; losing the elbow angle also clears previous-angle state. A frame gap above 500 ms resets all feature state, so the extractor does not turn a long tracking interruption into a misleading velocity. Missing values remain `None`, never zero-filled.
 
-In a future phase, sequences of these features and their availability indicators can become training inputs to custom ML classifiers for specific curl mistakes. This phase produces measurements only: there are no labels, thresholds for exercise quality, repetition counts, recordings, or trained Spotter classifiers.
+In a future phase, sequences of these features and their availability indicators can become training inputs to custom ML classifiers for specific curl mistakes. Phase 3 now segments and counts repetitions, but has no exercise-quality labels, recordings, or trained Spotter classifiers.
+
+## Repetition segmentation and counting
+
+A **finite state machine** keeps one current movement phase per arm. Each timestamped feature frame advances the arm through `acquiring → extended / ready → curling → upper turning point → lowering → completed repetition`. This is **temporal segmentation**: finding the start, turning point and end of one movement in a stream of frames. `completed repetition` is emitted for one update, then the tracker returns to ready for the next movement. The two arms have independent state, counts and active buffers.
+
+The tracker uses the **smoothed elbow angle and angular velocity** to detect motion. It first waits for a settled angle over both several observations and a minimum time, so it does not count a curl that was already underway when tracking began. While ready, it retains the highest recent angle as the start position. A sufficient smoothed angle drop starts a curl. It then tracks local minima in both raw and smoothed angles. A turning point needs a smoothed rise of 5°, or a raw rise of 5° corroborated by at least 2° of smoothed rise. A minimum amplitude and the reversal establish lowering. Completion needs a raw return from the minimum, a smoothed rise, and the minimum elapsed duration. Smoothed angular velocity helps show settling and turning, but a slow curl can advance using cumulative angle change. Pauses at the top do not create extra counts. **Hysteresis** means the start, turn and return use different margins, preventing small back-and-forth angle jitter from rapidly switching phases or duplicating counts. A reversed movement below the minimum amplitude is rejected and the tracker returns to ready instead of remaining stuck in curling.
+
+Partial repetitions are kept: a movement does not need to reach a perfect elbow angle. A detected movement with at least the minimum amplitude and enough return can count as `partial`; one with at least `full_rom` of observed raw or smoothed angle change is labeled `full`. These labels describe **movement extent only**. They are not exercise correctness judgments, mistake thresholds, or medical guidance. Retaining partial repetitions matters because a future supervised model may need examples of limited range of motion instead of silently dropping them.
+
+`RepetitionSettings` in `repetition_tracker.py` holds the defaults below. These can be changed when constructing `CurlRepetitionTracker(settings)` for webcam or later offline video processing. The webcam currently uses the documented defaults.
+
+| Parameter | Default | Meaning |
+| --- | ---: | --- |
+| `settle_samples` | 2 | Consecutive settled comparisons before arming (three observed frames including the first). |
+| `settle_duration_ms` | 150 ms | Minimum elapsed stable time before arming; reduces frame-rate dependence of the settling check. |
+| `settle_angle_tolerance` | 4° | Maximum change between settled samples and from the start of the settling window. |
+| `settle_velocity` | 15°/s | Maximum absolute angular velocity for the settled check; also helps identify the upper turning point. |
+| `start_drop` | 8° | Minimum angle drop from the ready peak to start curling. |
+| `turn_hysteresis` | 5° | Required rise from the lowest angle to enter lowering. |
+| `turn_smoothed_confirmation` | 2° | Smoothed rise required when a raw-angle reversal provides early turning evidence. |
+| `min_amplitude` | 14° | Minimum observed curl angle change eligible to count, using the larger of raw and smoothed excursion after a smoothed start. |
+| `min_return` | 8° | Minimum raw rise from the lowest angle before completion. |
+| `return_fraction` | 0.65 | Required fraction of observed curl amplitude recovered in raw angle; both return rules must pass. |
+| `full_rom` | 80° | Observed angle change at which a detected repetition is labeled `full`. |
+| `min_duration_ms` | 250 ms | Minimum start-to-end time before completion. |
+| `max_gap_ms` | 500 ms | Larger timestamp gap invalidates an unfinished repetition. |
+
+The earlier 25° smoothed-amplitude gate and 20° return gate excluded shallow partials. EMA can reduce or delay observed amplitude, especially in fast cycles; using only smoothed extrema can miss a turn or return. The older tracker also stayed in `curling` after a too-small movement reversed. The new raw/smoothed cross-checks and rejection reset address these cases without removing the smoothed start gate, turn hysteresis, and minimum duration. The tradeoff is that persistent landmark noise with a sustained 14° excursion could still resemble a shallow repetition, while genuine movements smaller than 14° are intentionally ignored. The settle check reduces accidental counting when tracking starts mid-curl, but a camera cannot always distinguish a perfectly still arm from extremely slow motion. If the elbow angle becomes unavailable or a frame gap exceeds 500 ms, the unfinished attempt is discarded and the arm waits to settle again. Previously completed counts remain. R clears both counts and active state.
+
+To repeat manual checks, start with a visible arm and hold it still briefly. Run one shallow curl of roughly 18–25° and return toward its starting angle without needing full extension. Next try a 5–10 second curl, then a controlled 1–2 second curl. Watch each arm's state and count, and repeat with `--diagnostics` to see whether a missing count was caused by acquisition, start drop, amplitude, turn confirmation, return, duration, or visibility. These are **movement segmentation thresholds**, not standards for correct exercise form.
+
+Each completed `RepetitionResult` contains anatomical arm identity, kind, start/end timestamps, duration, minimum/maximum raw elbow angle, raw range of motion, mean/maximum raw upper-arm deviation, raw torso-inclination variation, mean 2D elbow displacement and maximum displacement magnitude (in torso lengths), mean signed and maximum absolute raw angular velocity, curling/upper-turn/lowering durations, and `valid_frame_ratio`. Curling duration runs from the ready peak to the minimum angle. Upper-turn duration runs from that minimum to the first confirmed rise; lowering duration runs from that rise to completion. These are frame-timestamp intervals, so a pause before the first confirmed rise appears in upper-turn duration. The valid-frame ratio is the fraction of buffered frames with all four **raw spatial measurements** available: elbow angle, upper-arm deviation, torso inclination, and 2D displacement. Angular velocity is excluded because it is naturally unavailable on the first frame of a sequence. A statistic is `None` if none of its samples have that measurement; missing values are never changed to zero. `samples` keeps every active repetition's timestamped **raw and smoothed** `FeatureValues` in order, ready for future temporal ML work. The webcam prints a readable summary when a repetition completes. Results exist in memory only and are not saved.
+
+These repetition-level summaries and sequences can later become inputs to supervised ML models trained on labeled examples of **specific curl mistakes**. Segmentation decides which frames belong to one repetition; it does not assign a correctness label.
 
 ## Manual check
 
-Automated tests do not open a camera. On a machine with a webcam, run the preview and check that the skeleton follows one person, the FPS/status and feature values update, M changes only the preview orientation (not feature numbers), S switches raw/smoothed display, I prints coordinates, and Q closes the window and releases the camera. Try hiding only a wrist, then only a hip, to see the independent availability messages. If the camera cannot open, check Windows camera permissions, close other apps using it, or try another `--camera` index. Poor lighting, an occluded body, or standing partly out of frame may produce unavailable features or no detection.
+Automated tests do not open a camera. On a machine with a webcam, run the preview and check that the skeleton follows one person, the FPS/status and feature values update, M changes only the preview orientation (not feature numbers), S switches raw/smoothed display, I prints coordinates, R clears counts, and Q closes the window and releases the camera. Check that each arm's count and phase update independently and that a completed repetition prints a terminal summary. Try hiding only a wrist, then only a hip, to see the independent availability messages. If the camera cannot open, check Windows camera permissions, close other apps using it, or try another `--camera` index. Poor lighting, an occluded body, or standing partly out of frame may produce unavailable features or no detection.
 
 MediaPipe reference: [Pose Landmarker guide](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker?tab=Python).
