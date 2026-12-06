@@ -2,6 +2,8 @@
 
 This folder is separate from the live webcam pipeline. `inventory.json` is the reusable source inventory. Every dataset field has a `confirmed`, `unverified`, or `unavailable` status. An unverified field must not become a training assumption. Source links are stored per dataset.
 
+The [Phase 7 specific-error inventory](specific_errors.json) updates Fitness-AQA, EC3D, QEVD and Multi-View Fitness using author/publisher sources. It records exact EC3D squat instruction counts, expert-label and access distinctions, bodyweight-versus-weighted variant mismatch, and unresolved permissions. See the [binary form benchmark guide](../form/README.md) for the decision gate. No new dataset archive was downloaded for this audit.
+
 ## Reproduce the accessible annotation audit
 
 From the repository root in PowerShell:

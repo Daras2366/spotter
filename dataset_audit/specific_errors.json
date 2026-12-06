@@ -1,0 +1,81 @@
+{
+  "audit_date": "2026-12-05",
+  "scope": "Phase 7 source investigation; no large archives or restricted annotations downloaded",
+  "datasets": [
+    {
+      "name": "Fitness-AQA",
+      "sources": [
+        "https://github.com/ParitoshParmar/Fitness-AQA",
+        "https://www.ecva.net/papers/eccv_2022/papers_ECCV/papers/136980104.pdf"
+      ],
+      "exercise_variants": {"status": "confirmed", "value": ["BackSquat with actual weights", "OverheadPress", "BarbellRow"]},
+      "squat_named_errors": {"status": "confirmed", "value": ["knees inward", "knees forward", "shallow squat"], "note": "Names reported in the author paper; complete released taxonomy and counts require access"},
+      "per_error_counts": {"status": "unverified", "value": null},
+      "independent_participants": {"status": "unverified", "value": null},
+      "annotation_method": {"status": "confirmed", "value": "Two professional gym trainers annotated error labels"},
+      "annotation_unit": {"status": "confirmed", "value": "Automatically cropped single-repetition videos; some error tests use images or multiple frames"},
+      "camera_and_pose": {"status": "confirmed", "value": "In-the-wild gym videos with varied camera angles and equipment occlusion; source labels are not 2D pose annotations"},
+      "access": {"status": "confirmed", "value": "Dataset request form; not available in local workspace"},
+      "download_size": {"status": "unverified", "value": null},
+      "license": {"status": "confirmed", "value": "Repository states noncommercial use and links a separate dataset license PDF"},
+      "model_redistribution": {"status": "unverified", "value": null},
+      "compatibility": "Weighted back squat differs from Spotter's bodyweight squat; participant grouping cannot be checked until access"
+    },
+    {
+      "name": "EC3D",
+      "sources": [
+        "https://openaccess.thecvf.com/content/ACCV2022/papers/Zhao_3D_Pose_Based_Feedback_For_Physical_Exercises_ACCV_2022_paper.pdf",
+        "https://github.com/Jacoo-Zhao/3D-Pose-Based-Feedback-For-Physical-Exercises"
+      ],
+      "exercise_variants": {"status": "confirmed", "value": ["squat", "lunge", "plank"], "note": "Whether squat uses no external load is not stated explicitly in the checked text"},
+      "squat_named_errors": {"status": "confirmed", "value": {"correct": 41, "feet too wide": 23, "knees inward": 23, "not low enough": 21, "front bent": 24}, "unit": "source action sequences, not camera-view copies"},
+      "per_error_counts": {"status": "confirmed", "value": "132 squat sequences total across the five source instruction labels"},
+      "independent_participants": {"status": "confirmed", "value": 4},
+      "annotation_method": {"status": "confirmed", "value": "Subjects performed instructed correct or incorrect motions; trainer or expert adjudication not established"},
+      "annotation_unit": {"status": "confirmed", "value": "One action sequence per instruction label"},
+      "camera_and_pose": {"status": "confirmed", "value": "Four calibrated GoPros, 30 FPS, 1920x1080; released files described as 25-joint 3D and 2D/3D skeleton data"},
+      "access": {"status": "confirmed", "value": "Author repository links Google Drive data; source files not downloaded or parsed here"},
+      "download_size": {"status": "unverified", "value": null},
+      "license": {"status": "unverified", "value": "No explicit dataset reuse license verified in checked author materials"},
+      "model_redistribution": {"status": "unverified", "value": null},
+      "compatibility": "Named squat instruction classes are promising; four people are too few for a credible final generalization estimate; 25-joint 3D schema differs from MediaPipe 33-joint estimates"
+    },
+    {
+      "name": "QEVD-FIT-300K / FIT-COACH",
+      "sources": [
+        "https://www.qualcomm.com/developer/software/qevd-dataset",
+        "https://www.qualcomm.com/developer/software/qevd-dataset/downloads",
+        "https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/QSC-QEVD-FIT-COACH-Dataset-Download-Instructions.pdf"
+      ],
+      "exercise_variants": {"status": "confirmed", "value": "148 exercises and variations overall; exact squat, curl and press variants not verified from accessible class list"},
+      "squat_named_errors": {"status": "unverified", "value": null},
+      "per_error_counts": {"status": "unverified", "value": null},
+      "independent_participants": {"status": "unverified", "value": null, "note": "Official downloads include additional anonymized worker IDs, but contents were not acquired"},
+      "annotation_method": {"status": "unverified", "value": "FIT-COACH describes fitness-coach perspective feedback; per-label adjudication and expertise not verified"},
+      "annotation_unit": {"status": "confirmed", "value": "FIT-300K labels are clip-level; short FIT-COACH feedback is clip-level; long-range feedback has timestamps"},
+      "camera_and_pose": {"status": "unverified", "value": "2–10 second videos; exact views and pose compatibility unknown"},
+      "access": {"status": "confirmed", "value": "FIT-300K is split across four multi-file ZIP parts; fine_grained_labels.json is inside Part 4; separate worker-ID JSON is listed"},
+      "download_size": {"status": "confirmed", "value": "Official instructions describe three roughly 10 GB files for each of four parts; no archive downloaded"},
+      "license": {"status": "confirmed", "value": "Official QEVD page specifies research-use agreement; review exact subset terms before acquisition"},
+      "model_redistribution": {"status": "unverified", "value": null},
+      "compatibility": "Fine-grained attributes could be useful, but exact bodyweight squat labels, counts, views and subject grouping remain unverified"
+    },
+    {
+      "name": "Multi-View Fitness v3",
+      "sources": ["https://data.mendeley.com/datasets/kgbb3yn47p/3"],
+      "exercise_variants": {"status": "confirmed", "value": ["bodyweight squat", "alternating dumbbell bicep curl", "standing dumbbell shoulder press", "four other exercises"]},
+      "squat_named_errors": {"status": "unavailable", "value": null, "note": "Official release describes only good/bad form labels"},
+      "per_error_counts": {"status": "unavailable", "value": null},
+      "independent_participants": {"status": "confirmed", "value": "26 total across seven exercises; exact squat-participant count unverified"},
+      "annotation_method": {"status": "confirmed", "value": "Videos manually reviewed and categorized as good/bad; reviewer qualifications not stated"},
+      "annotation_unit": {"status": "confirmed", "value": "Video-level good/bad; individual rep boundaries not verified"},
+      "camera_and_pose": {"status": "confirmed", "value": "Smartphone MP4, front/side/diagonal views; pose annotations not listed"},
+      "access": {"status": "confirmed", "value": "Mendeley Data v3 download; three folder organizations duplicate the same videos"},
+      "download_size": {"status": "unverified", "value": null},
+      "license": {"status": "confirmed", "value": "CC BY 4.0 on the Mendeley record"},
+      "model_redistribution": {"status": "unverified", "value": null},
+      "compatibility": "Matches all three target exercise variants and supports binary quality research, but supplies no verified named errors or repetition-level supervision"
+    }
+  ],
+  "recommendation": "EC3D is the clearest published named squat-error taxonomy with per-class counts, subject IDs and pose sequences, but use requires license clarification, source-file inspection and compatibility tests. Fitness-AQA has expert labels but weighted variants and access restrictions. If neither yields usable permission and labels, collect consenting trainer-reviewed bodyweight-squat annotations."
+}

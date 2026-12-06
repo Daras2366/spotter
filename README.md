@@ -1,12 +1,12 @@
-# Spotter — through Phase 6
+# Spotter — through Phase 7
 
-Spotter is a learning project for pose-based exercise analysis. Its eventual goal is to identify specific mistakes in bicep curls, bodyweight squats, and dumbbell shoulder presses using trained models. **The current live webcam application is a standing-curl prototype with a handcrafted repetition tracker.** The initial trained Random Forest is an **offline squat completion-event benchmark**; it is not integrated into the webcam application and does not classify form errors.
+Spotter is a learning project for pose-based exercise analysis. Its eventual goal is to identify specific mistakes in bicep curls, bodyweight squats, and dumbbell shoulder presses using trained models. **The current live webcam application is a standing-curl prototype with a handcrafted repetition tracker.** The Random Forest and Phase 6C GRU are **offline squat completion-event experiments**. Phase 7 adds an **offline binary correct/incorrect squat-form benchmark** from the dataset's original repetition labels. None of these trained models is integrated into the webcam application, and no model identifies named exercise mistakes yet.
 
 ## Current architecture and status
 
-`webcam.py → pose_detector.py → curl_features.py → repetition_tracker.py` is the live, single-person curl path. It displays pose landmarks, measurements, and heuristic counts without recording camera video. The separate offline path is `dataset_audit → offline video/annotation processing → training causal windows → rule and Random Forest event evaluation`. It reads licensed squat recordings from local ignored storage. The curl tracker does not generate squat ground truth.
+`webcam.py → pose_detector.py → curl_features.py → repetition_tracker.py` is the live, single-person curl path. It displays pose landmarks, measurements, and heuristic counts without recording camera video. The separate offline path is `dataset_audit → offline video/annotation processing → training causal windows → rule, Random Forest and GRU event evaluation`, with `form` aggregating source-annotated squat repetitions for the Phase 7 binary benchmark. It reads licensed squat recordings from local ignored storage. The curl tracker does not generate squat ground truth.
 
-The [dataset inventory](dataset_audit/inventory.json) covers MM-Fit, REHAB24-6, Fit3D, QEVD, Multi-View Fitness, Fitness-AQA, and EC3D; [audit details](dataset_audit/README.md) distinguish confirmed, unverified, and unavailable fields. The pilot uses [REHAB24-6](https://zenodo.org/records/13305826), whose record states CC BY-NC 4.0 and academic/nonprofit noncommercial use. Source media, annotations, participant-level processed data, plots, and model weights stay local and Git-ignored. The annotation table has 195 squat reps across 9 people (134 correct, 61 incorrect); **correctness is not a training target in Phase 6**. [Offline processing](offline/README.md) covers acquisition, frame alignment, validity masks, and generated files; [training](training/README.md) covers features, grouped validation, and evaluation.
+The [dataset inventory](dataset_audit/inventory.json) covers MM-Fit, REHAB24-6, Fit3D, QEVD, Multi-View Fitness, Fitness-AQA, and EC3D; [audit details](dataset_audit/README.md) distinguish confirmed, unverified, and unavailable fields. The pilot uses [REHAB24-6](https://zenodo.org/records/13305826), whose record states CC BY-NC 4.0 and academic/nonprofit noncommercial use. Source media, annotations, participant-level processed data, plots, and model weights stay local and Git-ignored. The annotation table has 195 squat reps across 9 people (134 correct, 61 incorrect); **correctness was not a training target in Phase 6, but is the original source target for Phase 7.** [Offline processing](offline/README.md) covers acquisition, frame alignment, validity masks, and generated files; [training](training/README.md) covers repetition-event experiments; [form classification](form/README.md) covers Phase 7 features, source audit, nested validation and limitations.
 
 ## Reproduce the offline experiment (PowerShell)
 
@@ -18,11 +18,17 @@ Run from the repository root with Python 3.12. The annotation download is small;
 .\.venv\Scripts\python.exe -m dataset_audit.download_metadata
 .\.venv\Scripts\python.exe -m offline.acquire_squats --download
 .\.venv\Scripts\python.exe -m offline.process_all_squats
-.\.venv\Scripts\python.exe -m training.experiment
+.\.venv\Scripts\python.exe -m training.error_analysis
+.\.venv\Scripts\python.exe -m training.phase6c
+.\.venv\Scripts\python.exe -m training.decoder_sensitivity
+.\.venv\Scripts\python.exe -m training.inference_benchmark
+.\.venv\Scripts\python.exe -m form.features
+.\.venv\Scripts\python.exe -m form.eda
+.\.venv\Scripts\python.exe -m form.experiment
 .\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp=.test_tmp
 ```
 
-The acquisition command reports the remaining download size and verifies existing files by ZIP CRC. Processing saves original frame indices, source annotations, pose landmarks, feature values and masks in `data/processed/`. The experiment saves its split, configuration, plots, and result JSON under `reports/phase6/`, plus a model under `data/models/phase6/`. None belong in Git.
+The acquisition command reports the remaining download size and verifies existing files by ZIP CRC. Processing saves original frame indices, source annotations, pose landmarks, feature values and masks in `data/processed/`. The preserved Phase 6 benchmark command, `python -m training.experiment`, saves its old split, configuration, test scores and model under ignored `reports/phase6/` and `data/models/phase6/`; it is **not part of the Phase 6C experimentation commands** because that earlier held-out test has already been examined. Phase 6C writes only local development-fold reports and checkpoints under `reports/phase6c/` and `data/models/phase6c/`.
 
 ## Initial squat benchmark
 
@@ -37,7 +43,21 @@ Nine Camera17 videos represent **9 unique people, 195 unique repetitions, and 30
 
 These are preliminary results from just **two held-out participants**, so they are not a reliable estimate for new users or camera settings. A perfect total count can hide poor timing: on person 5, the rule predicted 20 events for 20 source reps but matched only 8; 12 predictions were extra and 12 true events were missed. Events outside verified repetition intervals remain unscored because idle activity has no independent label; a false-events-per-idle-minute rate cannot be computed. The benchmark does not assess squat correctness or specific mistakes.
 
-The remaining work is to review the benchmark, broaden participant and view coverage under the license, improve evaluation with verified activity/idle labels, then consider temporal models and later form-error classifiers. Those later phases are **not implemented**.
+Phase 6C adds **development-only error analysis and a small causal GRU comparison**. Its seven development participants are separate from the two people already evaluated in Phase 6; those earlier test people are no longer a fresh final test in the project-level sense. See the [training guide](training/README.md) for sequence shapes, training commands, losses, event plots and model comparison. The remaining work is independent external evaluation, verified activity/idle labels and, only when credible labels exist, form-error classifiers. No temporal model is integrated live.
+
+On the seven development participants, the frozen RF reproduced event F1 **0.706**; the squat rule scored **0.569** and the 45/120-frame causal GRUs scored **0.505/0.502** with predefined decoder settings. The GRUs had lower count MAE but many more missed and extra events. The RF remains the recommended **offline repetition benchmark**, pending evaluation on genuinely new participants. This comparison is development-only and does not replace or update the earlier two-person held-out result.
+
+## Phase 7 squat-form benchmark
+
+The [Phase 7 guide](form/README.md) explains the 67 repetition-level features, source annotation checks, nested participant-grouped evaluation, EDA, and the [specific-error dataset audit](dataset_audit/specific_errors.json). Each of the 195 unique Camera17 repetitions is represented once. The positive class is **source-annotated incorrect**, without a named mistake label. All model fitting, imputation, feature selection and setting selection occur within the training people of each outer leave-one-person-out fold. Previous counting holdouts have already been inspected, so these nine folds are exploratory and are **not a fresh external test**.
+
+| Nine-person outer-fold result | Majority dummy | Logistic Regression | Random Forest |
+| --- | ---: | ---: | ---: |
+| Balanced accuracy | 0.500 | **0.759** | 0.638 |
+| Incorrect-class precision / recall / F1 | 0 / 0 / 0 | **0.571 / 0.787 / 0.662** | 0.508 / 0.492 / 0.500 |
+| False alarms / missed incorrect reps | 0 / 61 | 36 / 13 | 29 / 31 |
+
+Logistic Regression is the strongest **research baseline** here, but performance varies sharply by person: incorrect-class F1 ranges from 0.10 to 1.00. It falsely flags 18 of person 2's correct reps, showing why pooled numbers alone are inadequate. Feature ablations suggest reliance on hip motion and other potentially view-dependent cues; correlation and permutation importance do not establish a biomechanical cause. [Fitness-AQA](https://github.com/ParitoshParmar/Fitness-AQA) and [EC3D](https://github.com/Jacoo-Zhao/3D-Pose-Based-Feedback-For-Physical-Exercises) are promising named-error sources, but access, license and feature compatibility must be resolved before Phase 8 training. No binary result should be presented as a specific coaching correction.
 
 ## Live curl prototype
 
