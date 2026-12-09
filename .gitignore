@@ -19,6 +19,7 @@ pytest-cache-files-*/
 *secrets*.json
 
 # Pretrained model files
+models/research_curl/
 *.task
 *.joblib
 *.pkl

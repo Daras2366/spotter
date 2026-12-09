@@ -27,6 +27,7 @@ The model download fetches Google's MediaPipe Pose Landmarker Lite into ignored 
 | `squat_errors/` | REHAB26 and ALEX source-criterion training, evaluation and offline video testing |
 | `static_squats/` | Separate Zenodo static-image experiments |
 | `annotations/` | Proposed annotation contract and **synthetic** examples |
+| `curl_offline.py`, `curl_labels.py`, [curl guide](CURL_RESEARCH.md) | Offline curl features, conservative label handling and source audit |
 | `tests/` | Automated tests |
 | `data/`, `reports/`, `models/*.task` | Local datasets, derived results, weights and downloaded model files; Git-ignored |
 
@@ -43,6 +44,19 @@ Acquisition, preprocessing, training, evaluation and offline inference remain se
 | ALEX lateral poses ([guide](squat_errors/phase8b8.md)) | Flat-feet RF F1 **0.430**; hips-below-knees Logistic balanced accuracy **0.719** | Recording-grouped folds; participant IDs and data license unverified |
 
 These scores describe different labels and evaluation units; they are not directly comparable and do not establish a deployed mistake detector. ALEX's hips-below-knees and flat-feet criteria were **not** merged with REHAB26 depth or heel-lift classes.
+
+## Curl research status
+
+The [standing curl research guide](CURL_RESEARCH.md) records a real 30-video, 15-subject Multi-View Fitness side-view pilot and exploratory subject-grouped **clip-level binary** results (Logistic bad-class F1 0.741; balanced accuracy 0.757 on 29 usable clips). It also reports exploratory `good`/`elbow`/`shoulder` recording models trained on 85 pose recordings (grouped-CV macro F1 1.000) and a separate lean-back frame model on 604 rows (frame-CV macro F1 .998). These scores do not establish unseen-person or coaching performance. Offline inference on all 30 Multi-View clips is technically compatible but shows severe domain shift; models are **not** connected to the webcam. Dataset-specific training rights remain unclear, and no valid counting benchmark exists. Existing live left/right counts are unchanged.
+
+```powershell
+.\.venv\Scripts\python.exe -m curl_named_train
+.\.venv\Scripts\python.exe -m curl_named_infer --video data\raw\my_curl.mp4 --output reports\curl\named_single.json
+```
+
+Models and detailed evaluation are saved locally in ignored `models/research_curl/`. Source recordings and reports remain ignored under `data/` and `reports/`.
+
+The [curl domain-shift comparison](CURL_RESEARCH.md#domain-shift-comparison) tests three compact feature sets on the same recording folds and cached 30-video poses. None earned promotion over the original research model: active-arm variants remove far-arm missingness but remain shifted or become mirror-sensitive. Run `.\.venv\Scripts\python.exe -m curl_domain_shift` to reproduce the comparison without reprocessing cached videos.
 
 ## Reproduce offline experiments
 
@@ -185,7 +199,7 @@ The `ExponentialMovingAverage` (EMA) uses `new_smoothed = alpha × current_raw +
 
 Velocity uses the **raw** elbow angles and actual millisecond timestamp differences. It is then smoothed separately for display. Missing points reset that feature's smoothing; losing the elbow angle also clears previous-angle state. A frame gap above 500 ms resets all feature state, so the extractor does not turn a long tracking interruption into a misleading velocity. Missing values remain `None`, never zero-filled.
 
-In a future phase, sequences of these features and their availability indicators can become training inputs to custom ML classifiers for specific curl mistakes. Phase 3 now segments and counts repetitions, but has no exercise-quality labels, recordings, or trained Spotter classifiers.
+These features now support an offline, source-specific clip-level binary pilot described in the [curl guide](CURL_RESEARCH.md). The live path still segments and counts repetitions only; it has no trained Spotter mistake classifier or live quality prediction.
 
 ## Repetition segmentation and counting
 

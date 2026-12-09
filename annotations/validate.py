@@ -37,7 +37,7 @@ ERROR_VIEWS = {
     },
     # These are planned IDs only; trainer definitions and labels do not yet exist.
     "curl": {"upper_arm_swing": {"side"}, "torso_sway": {"side"},
-             "incomplete_extension": {"side"}},
+             "incomplete_extension": {"side"}, "incomplete_lifting": {"side"}},
     "shoulder_press": {"uneven_press": {"front"}, "torso_lean": {"side"},
                        "incomplete_extension": {"front", "side"}},
 }

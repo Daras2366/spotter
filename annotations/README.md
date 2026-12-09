@@ -36,6 +36,7 @@ All reviewer-supplied rows must use `schema_version=spotter-annotations-v1`. Val
 | Bodyweight squat | `lateral_torso_lean` | front | Candidate added for REHAB26; distinguish lateral lean from forward lean. |
 | Bodyweight squat | `excessive_stance_width`, `rounded_back` | front / side | Reserved candidates from the Phase 8A.2 audit; neither has approved per-rep target data here. |
 | Standing dumbbell curl | `upper_arm_swing`, `torso_sway`, `incomplete_extension` | side | Planned IDs only; define arm-specific evidence and view quality later. |
+| Standing dumbbell curl | `incomplete_lifting` | side | Reserved additional candidate; trainer-reviewed intended top range and ambiguity rules required. |
 | Standing dumbbell press | `uneven_press`, `torso_lean`, `incomplete_extension` | front/side as in validator | Planned IDs only; define dumbbell visibility and bilateral agreement later. |
 
 No ID is a universal safety rule. A side-only video cannot confirm `knees_inward` or `feet_too_wide`; a front-only video cannot confirm the three side squat candidates. EC3D's instruction classes should remain mutually exclusive **source classes** until simultaneous, independently reviewed mistakes are verified. The pilot contract allows multilabel reviews, but no model targets are approved yet.
