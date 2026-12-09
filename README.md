@@ -1,6 +1,6 @@
 # Spotter
 
-Spotter is a pose-based exercise research project. **The working live application is a single-person standing-curl webcam prototype** with measurements and a hand-built left/right repetition tracker. It does not detect curl mistakes. Squat counting, form and specific-criterion classifiers are offline experiments. There is no live squat feedback or shoulder-press analysis. Independent external validation of the squat models is pending.
+Spotter is a pose-based exercise research project with single-person webcam prototypes for standing curls and bodyweight squat counting. Squat mode can show experimental heel-lift research feedback when the original frozen model and capture requirements are met. Independent external validation is pending.
 
 ## Quick start (Windows PowerShell)
 
@@ -14,6 +14,31 @@ py -3.12 -m venv .venv
 ```
 
 The model download fetches Google's MediaPipe Pose Landmarker Lite into ignored `models/`. Press **Q** to close the webcam; **M**, **S**, **I** and **R** control preview orientation, displayed values, coordinate diagnostics and count reset. See [live curl details](#live-curl-prototype) for camera options and limitations.
+
+## Live squat prototype
+
+After installing the environment and downloading the public Lite bundle in the quick start, run:
+
+```powershell
+.\.venv\Scripts\python.exe webcam.py --exercise squat --view side --camera 0
+.\.venv\Scripts\python.exe -m squat_replay --synthetic
+```
+
+Set a stable camera roughly perpendicular to your direction of movement. Keep your whole body, including both feet, in frame with even lighting. Start standing and return to standing between repetitions. Use `--camera 1` for another camera. Select the actual view explicitly. **R** resets counts and feedback, and **Q** exits. The mirror affects the preview only.
+
+The counter uses visible hip, knee and ankle landmarks and timestamped knee-angle changes. It shows tracking quality, movement phase, completed repetitions and partial attempts. The defaults in `squat_tracker.Settings` include a 12° start drop, 40° full excursion, 155° standing threshold, 80% recovery and 500 ms tracking timeout. These are tunable segmentation heuristics. Extended failures or overlong attempts clear the current cycle and preserve completed counts. The historical Random Forest event model requires the original feature, sampling, window and artifact contracts and is outside the live counting path.
+
+**Optional heel-lift research feedback.** Place the original trusted, locally frozen files at `data/models/phase8b6_tasks_full_v1/frozen_heel_lift.json` and `data/models/phase8b6_tasks_full_v1/frozen_heel_lift.joblib`. Keep them local under the source terms. The original manifest must match the model SHA-256, version, feature order, feature width, preprocessing, and threshold, and must specify the original side-view Tasks Full contract. Supply Google's official Pose Landmarker Full float16 v1 at `models/pose_landmarker_full.task`. Its SHA-256 must be `4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad`. See the [frozen model guide](squat_errors/phase8b6.md).
+
+A completed side-view rep can produce an experimental source-criterion detection or non-detection with an uncalibrated score, or an explicit abstention. The app checks the capture cadence against a 30 Hz grid, allows at most 8 ms of capture jitter per selected frame, and reprocesses the bounded in-memory frame interval with a fresh Full CPU VIDEO estimator. It applies the original feature extraction and observation quality gate. Lower camera rates, capture gaps, occlusion, or an interval longer than the 192 MiB frame buffer can produce abstentions. Full inference uses one background worker. A rep completed while that worker is busy receives an abstention. No frames are saved or uploaded. Counting works with Lite alone. Automatic boundaries and webcam feedback still need real-video validation. Depth and other named criteria remain offline.
+
+Replay accepts a local JSON array of strictly increasing observations with `timestamp_ms`, `left`, and `right`. Knee angles are in degrees and missing angles use `null`.
+
+```powershell
+.\.venv\Scripts\python.exe -m squat_replay --observations "C:\path\to\squat_observations.json"
+```
+
+The synthetic smoke test exercises the same tracker as the webcam. For a fully annotated recording, add `--expected-ends "C:\path\to\endpoints.json"` with a JSON array of independently marked repetition end timestamps in milliseconds. Replay reports matched, missed and extra events, precision, recall, F1 and per-clip count absolute error using a 500 ms match tolerance by default. For a manual check, try slow and fast full squats, a paused squat, a shallow attempt, a brief occlusion and a longer tracking loss. Check that standing and small movements do not increment the count, the previous count survives loss, and reset clears the displayed rep and feedback. Then check side-view research feedback with the original files and confirm an unsupported view or missing artifact produces an abstention.
 
 ## Repository layout
 
@@ -85,7 +110,7 @@ This CLI does not discover repetitions or provide validated coaching advice. See
 ## Roadmap
 
 1. Obtain independent people and trainer-reviewed per-repetition present/absent/unknown mistake labels, plus verified data rights.
-2. Validate the offline squat models on fresh participants and camera settings before considering live inference.
+2. Validate squat counting and experimental heel-lift feedback on fresh participants and camera settings.
 3. Pursue curl mistake detection and shoulder-press analysis only after suitable labels and independent evaluation exist.
 
 ## Live curl prototype

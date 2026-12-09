@@ -47,6 +47,15 @@ def read_intervals(path: Path, video_id: str, view: str) -> list[dict]:
     return rows
 
 
+def normalized_pose_array(observation) -> np.ndarray:
+    """Pack the normalized Tasks output with missing poses preserved."""
+    if len(observation.normalized) != 33:
+        return np.full((33, 4), np.nan, dtype=np.float32)
+    return np.asarray([[joint.x, joint.y, joint.z,
+                        np.nan if joint.visibility is None else joint.visibility]
+                       for joint in observation.normalized], dtype=np.float32)
+
+
 def capture_rep(cap: cv2.VideoCapture, first: int, stop: int, fps: float,
                 model_path: Path = MODEL) -> np.ndarray:
     """Reset PoseDetector per supplied rep; [first,stop) uses decoded frame indices."""
@@ -60,12 +69,7 @@ def capture_rep(cap: cv2.VideoCapture, first: int, stop: int, fps: float,
             if not ok:
                 raise OSError(f"Could not decode frame {frame_index}")
             observation = detector.detect(bgr, round(frame_index / fps * 1000))
-            if len(observation.normalized) == 33:
-                poses.append([[joint.x, joint.y, joint.z,
-                               np.nan if joint.visibility is None else joint.visibility]
-                              for joint in observation.normalized])
-            else:
-                poses.append(np.full((33, 4), np.nan))
+            poses.append(normalized_pose_array(observation))
     return np.asarray(poses, dtype=np.float32)
 
 

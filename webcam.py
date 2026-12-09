@@ -131,17 +131,21 @@ def print_repetition_summary(rep: RepetitionResult) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Spotter Phase 3 curl repetition preview")
+    parser = argparse.ArgumentParser(description="Spotter live exercise preview")
     parser.add_argument("--camera", type=int, default=0, help="OpenCV camera index (default: 0)")
     parser.add_argument("--visibility", type=float, default=0.6, help="feature visibility threshold (default: 0.6)")
     parser.add_argument("--alpha", type=float, default=0.3, help="EMA alpha (default: 0.3)")
     parser.add_argument("--diagnostics", action="store_true", help="print per-arm segmentation decisions every frame")
+    parser.add_argument("--exercise", choices=("curl", "squat"), default="curl")
+    parser.add_argument("--view", choices=("side", "front", "diagonal"), default="unspecified",
+                        help="manually selected squat camera view")
     args = parser.parse_args()
 
     if not MODEL_PATH.is_file():
         print(f"Missing model: {MODEL_PATH}\nRun: .\\.venv\\Scripts\\python.exe download_model.py")
         return 1
 
+    squats = None
     camera = cv2.VideoCapture(args.camera, cv2.CAP_DSHOW)
     if not camera.isOpened():
         print(f"Could not open camera {args.camera}. Check permissions or try --camera 1.")
@@ -156,10 +160,15 @@ def main() -> int:
     mirrored = True
     try:
         with PoseDetector(MODEL_PATH) as detector:
-            extractor = CurlFeatureExtractor(args.visibility, args.alpha)
-            tracker = CurlRepetitionTracker(
-                diagnostic=(lambda record: print(format_diagnostic(record))) if args.diagnostics else None
-            )
+            if args.exercise == "squat":
+                from live_squats import LiveSquats
+
+                squats = LiveSquats(args.view, args.visibility)
+            else:
+                extractor = CurlFeatureExtractor(args.visibility, args.alpha)
+                tracker = CurlRepetitionTracker(
+                    diagnostic=(lambda record: print(format_diagnostic(record))) if args.diagnostics else None
+                )
             while True:
                 ok, frame = camera.read()
                 if not ok:
@@ -173,6 +182,21 @@ def main() -> int:
                 timestamp_ms = next_timestamp_ms(int((now - start) * 1000), previous_timestamp_ms)
                 previous_timestamp_ms = timestamp_ms
                 pose = detector.detect(frame, timestamp_ms)
+                if squats is not None:
+                    squats.update(pose, frame)
+                    display_frame = cv2.flip(frame, 1)
+                    if pose.detected:
+                        draw_pose(display_frame, pose, mirrored=True)
+                    fps = 1.0 / (now - previous_time) if now > previous_time else 0.0
+                    previous_time = now
+                    squats.draw(display_frame, fps)
+                    cv2.imshow("Spotter - Squats", display_frame)
+                    key = cv2.waitKey(1) & 0xFF
+                    if key in (ord("q"), ord("Q")):
+                        break
+                    if key in (ord("r"), ord("R")):
+                        squats.reset()
+                    continue
                 height, width = frame.shape[:2]
                 features = extractor.analyze(pose, width, height)
                 repetitions = tracker.update(features)
@@ -209,6 +233,8 @@ def main() -> int:
         return 1
     finally:
         camera.release()
+        if squats is not None:
+            squats.close()
         cv2.destroyAllWindows()
     return 0
 
