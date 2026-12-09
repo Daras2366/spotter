@@ -19,7 +19,7 @@ pytest-cache-files-*/
 *secrets*.json
 
 # Pretrained model files
-models/*.task
+*.task
 *.joblib
 *.pkl
 *.onnx
@@ -36,7 +36,20 @@ data/
 datasets/
 recordings/
 reports/
+*.zip
+*.xlsx
+*.mp4
+*.avi
+*.mov
+*.npy
+*.npz
+*.parquet
+*.jpg
+*.jpeg
+*.png
 .test_tmp/
+.test_tmp*/
+.test_*/
 spotter_audit_tmp/
 processed/
 artifacts/

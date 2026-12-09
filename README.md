@@ -1,63 +1,78 @@
-# Spotter — through Phase 7
+# Spotter
 
-Spotter is a learning project for pose-based exercise analysis. Its eventual goal is to identify specific mistakes in bicep curls, bodyweight squats, and dumbbell shoulder presses using trained models. **The current live webcam application is a standing-curl prototype with a handcrafted repetition tracker.** The Random Forest and Phase 6C GRU are **offline squat completion-event experiments**. Phase 7 adds an **offline binary correct/incorrect squat-form benchmark** from the dataset's original repetition labels. None of these trained models is integrated into the webcam application, and no model identifies named exercise mistakes yet.
+Spotter is a pose-based exercise research project. **The working live application is a single-person standing-curl webcam prototype** with measurements and a hand-built left/right repetition tracker. It does not detect curl mistakes. Squat counting, form and specific-criterion classifiers are offline experiments. There is no live squat feedback or shoulder-press analysis. Independent external validation of the squat models is pending.
 
-## Current architecture and status
+## Quick start (Windows PowerShell)
 
-`webcam.py → pose_detector.py → curl_features.py → repetition_tracker.py` is the live, single-person curl path. It displays pose landmarks, measurements, and heuristic counts without recording camera video. The separate offline path is `dataset_audit → offline video/annotation processing → training causal windows → rule, Random Forest and GRU event evaluation`, with `form` aggregating source-annotated squat repetitions for the Phase 7 binary benchmark. It reads licensed squat recordings from local ignored storage. The curl tracker does not generate squat ground truth.
-
-The [dataset inventory](dataset_audit/inventory.json) covers MM-Fit, REHAB24-6, Fit3D, QEVD, Multi-View Fitness, Fitness-AQA, and EC3D; [audit details](dataset_audit/README.md) distinguish confirmed, unverified, and unavailable fields. The pilot uses [REHAB24-6](https://zenodo.org/records/13305826), whose record states CC BY-NC 4.0 and academic/nonprofit noncommercial use. Source media, annotations, participant-level processed data, plots, and model weights stay local and Git-ignored. The annotation table has 195 squat reps across 9 people (134 correct, 61 incorrect); **correctness was not a training target in Phase 6, but is the original source target for Phase 7.** [Offline processing](offline/README.md) covers acquisition, frame alignment, validity masks, and generated files; [training](training/README.md) covers repetition-event experiments; [form classification](form/README.md) covers Phase 7 features, source audit, nested validation and limitations.
-
-## Reproduce the offline experiment (PowerShell)
-
-Run from the repository root with Python 3.12. The annotation download is small; acquiring the Camera17 MP4s requires approximately 187 MB from the official archive and agreement with its usage terms. The pretrained MediaPipe model is also required for extraction. Existing source and processed data are reused by the commands.
+Use Python 3.12 from the repository root:
 
 ```powershell
+py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe download_model.py
-.\.venv\Scripts\python.exe -m dataset_audit.download_metadata
-.\.venv\Scripts\python.exe -m offline.acquire_squats --download
-.\.venv\Scripts\python.exe -m offline.process_all_squats
-.\.venv\Scripts\python.exe -m training.error_analysis
-.\.venv\Scripts\python.exe -m training.phase6c
-.\.venv\Scripts\python.exe -m training.decoder_sensitivity
-.\.venv\Scripts\python.exe -m training.inference_benchmark
-.\.venv\Scripts\python.exe -m form.features
-.\.venv\Scripts\python.exe -m form.eda
-.\.venv\Scripts\python.exe -m form.experiment
-.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp=.test_tmp
+.\.venv\Scripts\python.exe webcam.py
 ```
 
-The acquisition command reports the remaining download size and verifies existing files by ZIP CRC. Processing saves original frame indices, source annotations, pose landmarks, feature values and masks in `data/processed/`. The preserved Phase 6 benchmark command, `python -m training.experiment`, saves its old split, configuration, test scores and model under ignored `reports/phase6/` and `data/models/phase6/`; it is **not part of the Phase 6C experimentation commands** because that earlier held-out test has already been examined. Phase 6C writes only local development-fold reports and checkpoints under `reports/phase6c/` and `data/models/phase6c/`.
+The model download fetches Google's MediaPipe Pose Landmarker Lite into ignored `models/`. Press **Q** to close the webcam; **M**, **S**, **I** and **R** control preview orientation, displayed values, coordinate diagnostics and count reset. See [live curl details](#live-curl-prototype) for camera options and limitations.
 
-## Initial squat benchmark
+## Repository layout
 
-Nine Camera17 videos represent **9 unique people, 195 unique repetitions, and 30,028 decoded frames**. Camera18 is excluded from training because a second view of the same repetition is not an independent example. Seed 42 assigns people 1, 3, 4, 6, 7, 8, 9 to development and people 2, 5 to a held-out test. Model and decoder settings use leave-one-person-out validation within development; median imputation is fit on training people only. Targets come from the original annotation endpoints. Only annotated intervals supply positive or negative supervised frames; unknown footage is excluded from training and unscored for event false positives.
+| Path | Purpose |
+| --- | --- |
+| Root Python files | Live curl capture, pose detection, geometry and repetition tracking |
+| `offline/` | REHAB24-6 video acquisition, preprocessing and squat event data |
+| `training/` | Historical squat counting and event detection experiments |
+| `form/` | Phase 7 source-correct/incorrect squat classification |
+| `dataset_audit/` | Dataset inventory, acquisition checks and REHAB26 preparation |
+| `squat_errors/` | REHAB26 and ALEX source-criterion training, evaluation and offline video testing |
+| `static_squats/` | Separate Zenodo static-image experiments |
+| `annotations/` | Proposed annotation contract and **synthetic** examples |
+| `tests/` | Automated tests |
+| `data/`, `reports/`, `models/*.task` | Local datasets, derived results, weights and downloaded model files; Git-ignored |
 
-| Held-out metric, 2 people / 42 reps | Random Forest | Squat rule |
-| --- | ---: | ---: |
-| Event precision / recall / F1 (±15 frames) | 0.638 / 0.714 / 0.674 | 0.714 / 0.714 / 0.714 |
-| Matched / extra / missed events | 30 / 17 / 12 | 30 / 12 / 12 |
-| Count MAE / exact-count accuracy | 2.5 / 0 of 2 | 0.0 / 2 of 2 |
-| Mean matched-event latency | −279 ms | −290 ms |
+Acquisition, preprocessing, training, evaluation and offline inference remain separate commands. Historical model results remain in their phase reports; the current Tasks Full research contrasts and the ALEX baselines are distinct models with different targets.
 
-These are preliminary results from just **two held-out participants**, so they are not a reliable estimate for new users or camera settings. A perfect total count can hide poor timing: on person 5, the rule predicted 20 events for 20 source reps but matched only 8; 12 predictions were extra and 12 true events were missed. Events outside verified repetition intervals remain unscored because idle activity has no independent label; a false-events-per-idle-minute rate cannot be computed. The benchmark does not assess squat correctness or specific mistakes.
+## Offline research results
 
-Phase 6C adds **development-only error analysis and a small causal GRU comparison**. Its seven development participants are separate from the two people already evaluated in Phase 6; those earlier test people are no longer a fresh final test in the project-level sense. See the [training guide](training/README.md) for sequence shapes, training commands, losses, event plots and model comparison. The remaining work is independent external evaluation, verified activity/idle labels and, only when credible labels exist, form-error classifiers. No temporal model is integrated live.
+| Experiment | Main result | Evaluation limit |
+| --- | --- | --- |
+| Squat event counting ([guide](training/README.md)) | RF event F1 **0.706** on seven development people | Separate earlier two-person test was already examined; fresh external test pending |
+| Phase 7 binary form ([guide](form/README.md)) | Logistic incorrect-class F1 **0.662** | Nine source participants; no named mistake labels |
+| REHAB26 Tasks Full contrasts ([guide](squat_errors/phase8b6.md)) | Depth XGBoost F1 **0.595**; heel RF F1 **0.905** | Five participant-held-out folds of staged source classes |
+| Zenodo static images ([guide](static_squats/README.md)) | Pose XGBoost macro F1 **0.918** | Similarity groups are not verified people |
+| ALEX lateral poses ([guide](squat_errors/phase8b8.md)) | Flat-feet RF F1 **0.430**; hips-below-knees Logistic balanced accuracy **0.719** | Recording-grouped folds; participant IDs and data license unverified |
 
-On the seven development participants, the frozen RF reproduced event F1 **0.706**; the squat rule scored **0.569** and the 45/120-frame causal GRUs scored **0.505/0.502** with predefined decoder settings. The GRUs had lower count MAE but many more missed and extra events. The RF remains the recommended **offline repetition benchmark**, pending evaluation on genuinely new participants. This comparison is development-only and does not replace or update the earlier two-person held-out result.
+These scores describe different labels and evaluation units; they are not directly comparable and do not establish a deployed mistake detector. ALEX's hips-below-knees and flat-feet criteria were **not** merged with REHAB26 depth or heel-lift classes.
 
-## Phase 7 squat-form benchmark
+## Reproduce offline experiments
 
-The [Phase 7 guide](form/README.md) explains the 67 repetition-level features, source annotation checks, nested participant-grouped evaluation, EDA, and the [specific-error dataset audit](dataset_audit/specific_errors.json). Each of the 195 unique Camera17 repetitions is represented once. The positive class is **source-annotated incorrect**, without a named mistake label. All model fitting, imputation, feature selection and setting selection occur within the training people of each outer leave-one-person-out fold. Previous counting holdouts have already been inspected, so these nine folds are exploratory and are **not a fresh external test**.
+The commands below reuse existing local data and prepared artifacts, subject to each source's terms and the ALEX limitations below. Source acquisition, exact preparation steps and full model settings are in the linked guides. Do not add raw files or weights to Git.
 
-| Nine-person outer-fold result | Majority dummy | Logistic Regression | Random Forest |
-| --- | ---: | ---: | ---: |
-| Balanced accuracy | 0.500 | **0.759** | 0.638 |
-| Incorrect-class precision / recall / F1 | 0 / 0 / 0 | **0.571 / 0.787 / 0.662** | 0.508 / 0.492 / 0.500 |
-| False alarms / missed incorrect reps | 0 / 61 | 36 / 13 | 29 / 31 |
+```powershell
+.\.venv\Scripts\python.exe -m training.phase6c
+.\.venv\Scripts\python.exe -m form.experiment
+.\.venv\Scripts\python.exe -m squat_errors.tasks_full_experiment
+.\.venv\Scripts\python.exe -m squat_errors.alex_gym
+.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider
+```
 
-Logistic Regression is the strongest **research baseline** here, but performance varies sharply by person: incorrect-class F1 ranges from 0.10 to 1.00. It falsely flags 18 of person 2's correct reps, showing why pooled numbers alone are inadequate. Feature ablations suggest reliance on hip motion and other potentially view-dependent cues; correlation and permutation importance do not establish a biomechanical cause. [Fitness-AQA](https://github.com/ParitoshParmar/Fitness-AQA) and [EC3D](https://github.com/Jacoo-Zhao/3D-Pose-Based-Feedback-For-Physical-Exercises) are promising named-error sources, but access, license and feature compatibility must be resolved before Phase 8 training. No binary result should be presented as a specific coaching correction.
+For an **offline, manually segmented side-view squat video** with completed repetition intervals in the [CSV template](squat_errors/external_annotations_template.csv):
+
+```powershell
+.\.venv\Scripts\python.exe -m squat_errors.video_test --video "C:\path\to\clip.mp4" --view side --reps "C:\path\to\clip_reps.csv" --pose-estimator tasks_full --model-set tasks_full_v1 --output "reports\clip_tasks_full.json"
+```
+
+This CLI does not discover repetitions or provide validated coaching advice. See the [Tasks Full guide](squat_errors/phase8b6.md) for model acquisition and input requirements.
+
+## Data use
+
+[REHAB24-6](https://zenodo.org/records/13305826) and [REHAB26-ViewAngles](https://zenodo.org/records/23018128) are CC BY-NC 4.0 research sources. The [Zenodo Squat Dataset](https://zenodo.org/records/17558630) is CC BY 4.0. The [ALEX-GYM-1 repository](https://github.com/AhmedYasserrr/ALEX-GYM-1) publicly links processed data but does not establish a dataset training or model redistribution license; its local squat spreadsheet's provenance is also unverified. ALEX training here is private, noncommercial, exploratory work and is not a claim of verified permission. Dataset and participant media, annotations, derived arrays, predictions, generated reports and weights stay local and Git-ignored. See the [dataset audit](dataset_audit/README.md) for source-specific limits.
+
+## Roadmap
+
+1. Obtain independent people and trainer-reviewed per-repetition present/absent/unknown mistake labels, plus verified data rights.
+2. Validate the offline squat models on fresh participants and camera settings before considering live inference.
+3. Pursue curl mistake detection and shoulder-press analysis only after suitable labels and independent evaluation exist.
 
 ## Live curl prototype
 
@@ -101,7 +116,7 @@ The preview is **mirrored by default**, like a selfie camera. Press **M** to swi
 
 The preview reads camera frames into memory, draws on them, and discards them. It does not save or transmit webcam footage. The only network operation is the explicit model download from [Google's MediaPipe model bucket](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task). The model file is ignored by Git.
 
-## Files
+## Live path files
 
 | File | Responsibility |
 | --- | --- |

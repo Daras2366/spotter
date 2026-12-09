@@ -1,8 +1,16 @@
-# Phase 4: dataset audit and annotation EDA
+# Dataset audit and source preparation
+
+The [Phase 8B.2 report](phase8b2.md) and [source registry](phase8b2_registry.json) record early mistake-specific acquisition and contrasts. The [Phase 8B.7 ALEX audit](phase8b7.md) records the local labels and poses; [Phase 8B.8](../squat_errors/phase8b8.md) records later private exploratory training and its unresolved rights and participant limits.
 
 This folder is separate from the live webcam pipeline. `inventory.json` is the reusable source inventory. Every dataset field has a `confirmed`, `unverified`, or `unavailable` status. An unverified field must not become a training assumption. Source links are stored per dataset.
 
 The [Phase 7 specific-error inventory](specific_errors.json) updates Fitness-AQA, EC3D, QEVD and Multi-View Fitness using author/publisher sources. It records exact EC3D squat instruction counts, expert-label and access distinctions, bodyweight-versus-weighted variant mismatch, and unresolved permissions. See the [binary form benchmark guide](../form/README.md) for the decision gate. No new dataset archive was downloaded for this audit.
+
+The [Phase 8A public-source recheck](phase8a.md) records current evidence, unresolved dataset rights and schema questions, local access status, and separate Phase 8B/8C decisions. The [annotation contract](../annotations/README.md) uses only synthetic examples; it is not dataset ground truth.
+
+The [Phase 8A.2 REHAB26 acquisition report](phase8a2.md) supersedes the historical “no real named-error data” status for that **specific** public source: original small annotations and three pose arrays were verified locally. It retains the unresolved target-definition and five-participant limitations. The [source-to-canonical mapping](rehab26_label_mapping.json) is provisional and does not alter the v1 human annotation contract.
+
+The [Phase 8A.3 squat preparation report](phase8a3.md) records complete authorized squat landmark acquisition, one verified RGB coordinate sample, versioned source-class rep data, masked representations, descriptive EDA, and participant-grouped fold design. Its multiclass source labels remain separate from the proposed independently reviewed annotation contract. No model was trained in Phase 8A.3.
 
 ## Reproduce the accessible annotation audit
 

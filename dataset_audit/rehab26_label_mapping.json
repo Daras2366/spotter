@@ -1,0 +1,16 @@
+{
+  "schema_version": "spotter-source-label-map-v1",
+  "dataset": "REHAB26-ViewAngles",
+  "record_id": 23018128,
+  "dataset_version": "v1",
+  "source": "https://zenodo.org/records/23018128/files/Error_types.csv?download=1",
+  "label_unit": "physical repetition, one primary intended error and optional additional observed errors",
+  "negative_policy": "No per-error absent labels are generated from unmentioned codes or generic source-correct reps",
+  "mappings": [
+    {"source_code": "ERR_SHALLOW_SQUAT", "source_definition": "too shallow squat", "canonical_candidate": "insufficient_depth", "confidence": "provisional", "views": ["side"], "variant": "rehabilitation_squat", "granularity": "rep", "origin": "intended_primary_or_additional_observed", "explicit_absence": false, "trainable_now": false, "evaluation_ready": false, "limitation": "Trainer depth criterion and bodyweight-variant equivalence unverified"},
+    {"source_code": "ERR_KNEES_INSIDE", "source_definition": "ankle or knee moves inside", "canonical_candidate": null, "confidence": "unmapped", "views": ["front"], "variant": "rehabilitation_squat", "granularity": "rep", "origin": "intended_primary_or_additional_observed", "explicit_absence": false, "trainable_now": false, "evaluation_ready": false, "limitation": "Ankle OR knee movement is broader than knees_inward"},
+    {"source_code": "ERR_TORSO_TO_SIDE", "source_definition": "Torso tilted to side", "canonical_candidate": "lateral_torso_lean", "confidence": "provisional", "views": ["front"], "variant": "rehabilitation_squat", "granularity": "rep", "origin": "intended_primary_or_additional_observed", "explicit_absence": false, "trainable_now": false, "evaluation_ready": false, "limitation": "Task-relative torso definition and view agreement unverified"},
+    {"source_code": "ERR_KNEES_FORWARD", "source_definition": "knees in front of toes", "canonical_candidate": null, "confidence": "excluded", "views": ["side"], "variant": "rehabilitation_squat", "granularity": "rep", "origin": "intended_primary_or_additional_observed", "explicit_absence": false, "trainable_now": false, "evaluation_ready": false, "limitation": "Do not turn this rehabilitation instruction into generic fitness warning"},
+    {"source_code": "ERR_LIFTED_HEELS", "source_definition": "lifted heels", "canonical_candidate": "heel_lift", "confidence": "provisional", "views": ["side"], "variant": "rehabilitation_squat", "granularity": "rep", "origin": "intended_primary_or_additional_observed", "explicit_absence": false, "trainable_now": false, "evaluation_ready": false, "limitation": "Heel visibility, footwear and camera view need review"}
+  ]
+}

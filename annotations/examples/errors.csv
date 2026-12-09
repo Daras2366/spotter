@@ -1,0 +1,4 @@
+physical_rep_id,video_id,error_id,status,view_assessable,reviewer,notes,schema_version
+SYNTHETIC_REP_1,EXAMPLE_side,insufficient_depth,unknown,yes,REVIEWER_A,Illustrative unknown label; no form judgement,spotter-annotations-v1
+SYNTHETIC_REP_1,EXAMPLE_side,knees_inward,unknown,no,REVIEWER_A,Side view cannot assess this candidate,spotter-annotations-v1
+SYNTHETIC_REP_1,EXAMPLE_front,knees_inward,unknown,yes,REVIEWER_A,Illustrative unknown label; no form judgement,spotter-annotations-v1

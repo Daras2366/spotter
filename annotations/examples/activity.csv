@@ -1,0 +1,4 @@
+video_id,physical_rep_id,start_s,end_s,activity,partial_status,completion_event_s,reviewer,schema_version
+EXAMPLE_side,,0.0,1.0,unknown,unknown,,REVIEWER_A,spotter-annotations-v1
+EXAMPLE_side,SYNTHETIC_REP_1,1.0,3.0,exercise,unknown,,REVIEWER_A,spotter-annotations-v1
+EXAMPLE_front,SYNTHETIC_REP_1,1.1,3.1,exercise,unknown,,REVIEWER_A,spotter-annotations-v1

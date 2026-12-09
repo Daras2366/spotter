@@ -1,0 +1,59 @@
+{
+  "schema_version": "spotter-mistake-registry-v1",
+  "verified_on": "2026-12-08",
+  "unknown_policy": "Unannotated or other source classes are unknown, never negative",
+  "sources": [
+    {
+      "dataset": "ALEX-GYM-1",
+      "version": "repository main as viewed 2026-12-08",
+      "source_url": "https://github.com/AhmedYasserrr/ALEX-GYM-1",
+      "rights": "Dataset training and model redistribution terms unresolved; repository publication is not a data license",
+      "training_eligible": false,
+      "evaluation_eligible": false,
+      "annotation_unit": "unverified",
+      "subject_grouping": "unverified for squat subset",
+      "input_modality": "reported frontal/lateral RGB and pose; schema unverified",
+      "acquired_files": [],
+      "targets": [
+        {"error_id": "insufficient_depth", "source_label": "hips below knees criterion, exact encoding unverified", "status": "blocked_permissions"},
+        {"error_id": "heel_lift", "source_label": "feet remain flat criterion, exact encoding unverified", "status": "blocked_permissions"},
+        {"error_id": "back_alignment", "source_label": "neutral lower back criterion, exact encoding unverified", "status": "blocked_permissions"}
+      ]
+    },
+    {
+      "dataset": "Zenodo Squat Dataset",
+      "version": "v1",
+      "source_url": "https://zenodo.org/records/17558630",
+      "rights": "CC BY 4.0 on official record; attribution required",
+      "training_eligible": "exploratory source-image classification only, not Spotter named-error mapping",
+      "evaluation_eligible": false,
+      "annotation_unit": "image; 3806 JPEGs in train/test and three class folders",
+      "subject_grouping": "unavailable in archive paths; no participant or original-video IDs",
+      "input_modality": "side-view RGB images",
+      "acquired_files": ["data/raw/zenodo_squat/Dataset.zip; 824064094 bytes; MD5 cebeb32ac04dab34d4abe9686a9fc5d3; local and Git-ignored"],
+      "measured_folder_counts": {"test/Bad Back": 338, "test/Bad Heel": 321, "test/Good": 310,
+                                  "train/Bad back": 984, "train/Bad heel": 852, "train/Good": 1001},
+      "targets": [
+        {"error_id": "heel_lift", "source_label": "Bad Heel means improper foot positioning; heel lift not verified", "status": "blocked_semantics_and_grouping"},
+        {"error_id": "back_alignment", "source_label": "Bad Back means spinal misalignment; lumbar rounding not verified", "status": "blocked_semantics_and_grouping"}
+      ]
+    },
+    {
+      "dataset": "REHAB26-ViewAngles",
+      "version": "v1",
+      "source_url": "https://zenodo.org/records/23018128",
+      "rights": "CC BY-NC 4.0, academic/non-profit noncommercial research",
+      "training_eligible": "exploratory source-class contrast only",
+      "evaluation_eligible": "exploratory participant-grouped comparison only, five source subjects",
+      "annotation_unit": "physical repetition and synchronized camera views",
+      "subject_grouping": "five verified source subjects; all views grouped by person",
+      "input_modality": "2D/3D pose sequences; 96 engineered per-rep statistics and 64-step sequences",
+      "acquired_files": "ignored local raw/processed artifacts; verify with squat_errors.data.load_dataset",
+      "targets": [
+        {"error_id": "insufficient_depth", "source_label": "ERR_SHALLOW_SQUAT versus CORRECT", "status": "exploratory_contrast"},
+        {"error_id": "heel_lift", "source_label": "ERR_LIFTED_HEELS versus CORRECT", "status": "exploratory_contrast"},
+        {"error_id": "inward_knee_or_ankle", "source_label": "ERR_KNEES_INSIDE includes ankle or knee", "status": "future_contrast"}
+      ]
+    }
+  ]
+}
