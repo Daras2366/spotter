@@ -1,0 +1,3 @@
+- [ ] Match the Spotter dashboard to the newly supplied reference screenshot.
+- [ ] Build the squat-only dashboard and its Overview, Live Session, History, and Settings pages.
+- [ ] Verify navigation, interactions, and responsive layout.

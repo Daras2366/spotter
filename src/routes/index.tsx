@@ -1,23 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SpotterLayout } from "@/components/spotter/app-shell";
+import { OverviewPage } from "@/components/spotter/spotter-pages";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "Overview | Spotter" },
+      { name: "description", content: "Explore your bodyweight squat practice in the Spotter demo dashboard." },
+      { property: "og:title", content: "Overview | Spotter" },
+      { property: "og:description", content: "A warm, thoughtful dashboard for bodyweight squat practice." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: OverviewRoute,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+function OverviewRoute() {
+  return <SpotterLayout><OverviewPage /></SpotterLayout>;
 }
