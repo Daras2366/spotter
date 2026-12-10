@@ -19,6 +19,8 @@ class Settings:
     standing_degrees: float = 155
     start_drop: float = 12
     full_drop: float = 40
+    partial_drop: float = 25
+    partial_min_duration_ms: int = 500
     turn_rise: float = 6
     recovery_fraction: float = 0.8
     smoothing_ms: float = 65
@@ -81,9 +83,18 @@ class SquatTracker:
         self._clear_cycle()
 
     def _abort(self):
-        if self.phase in (Phase.DESCENDING, Phase.BOTTOM, Phase.ASCENDING):
+        if self._meaningful_partial():
             self.partials += 1
         self._clear_cycle()
+
+    def _meaningful_partial(self):
+        """Avoid counting brief tracking or stance changes as squat attempts."""
+        return (self.phase in (Phase.DESCENDING, Phase.BOTTOM, Phase.ASCENDING)
+                and self._baseline is not None and self._low is not None
+                and ((self._baseline - self._low >= self.settings.partial_drop
+                      and self._samples and self._samples[-1].timestamp_ms - self._samples[0].timestamp_ms
+                      >= self.settings.partial_min_duration_ms)
+                     or self._baseline - self._low >= self.settings.full_drop + 20))
 
     def update(self, observation: Observation) -> Repetition | None:
         now = observation.timestamp_ms
@@ -148,7 +159,8 @@ class SquatTracker:
             rep = Repetition(self.count, tuple(self._samples))
             self.phase = Phase.COMPLETED
         else:
-            self.partials += 1
+            if self._meaningful_partial():
+                self.partials += 1
             rep = None
             self.phase = Phase.STANDING
         self._baseline = angle

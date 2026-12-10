@@ -14,29 +14,26 @@ FULL = ROOT / "models/pose_landmarker_full.task"
 MODELS = ROOT / "data/models/phase8b6_tasks_full_v1"
 TARGET = "heel_lift"
 FPS = 30
-MAX_JITTER_MS = 8
+MIN_CAPTURE_INTERVAL_MS = 10
+MAX_CAPTURE_INTERVAL_MS = 50
+FPS_TOLERANCE = 0.5
 
 
 def sample_indices(timestamps: list[int], start: int, stop: int) -> list[int]:
-    """Select unique captures near the offline 30 Hz grid over [start, stop)."""
-    from bisect import bisect_left
-
-    if not timestamps or timestamps[0] > start or timestamps[-1] < stop:
+    """Keep every real capture in [start, stop) when measured FPS is compatible."""
+    # The tracker endpoint is the captured completion frame; the research
+    # interval uses an exclusive stop one 30 Hz frame after that endpoint.
+    if not timestamps or timestamps[0] > start or timestamps[-1] < stop - round(1000 / FPS):
         raise ValueError("capture buffer incomplete")
-    indices = []
-    for offset in range(round((stop - start) * FPS / 1000)):
-        tick = start + round(offset * 1000 / FPS)
-        index = bisect_left(timestamps, tick)
-        candidates = [i for i in (index - 1, index) if 0 <= i < len(timestamps)
-                      and start <= timestamps[i] < stop]
-        if not candidates:
-            raise ValueError("capture cadence incompatible with 30 FPS")
-        best = min(candidates, key=lambda i: abs(timestamps[i] - tick))
-        if abs(timestamps[best] - tick) > MAX_JITTER_MS or (indices and best <= indices[-1]):
-            raise ValueError("capture cadence incompatible with 30 FPS")
-        indices.append(best)
+    indices = [i for i, tick in enumerate(timestamps) if start <= tick < stop]
     if len(indices) < 2:
         raise ValueError("insufficient capture frames")
+    intervals = [timestamps[b] - timestamps[a] for a, b in zip(indices, indices[1:])]
+    if any(not MIN_CAPTURE_INTERVAL_MS <= interval <= MAX_CAPTURE_INTERVAL_MS for interval in intervals):
+        raise ValueError("capture cadence incompatible with 30 FPS")
+    measured_fps = (len(indices) - 1) * 1000 / (timestamps[indices[-1]] - timestamps[indices[0]])
+    if abs(measured_fps - FPS) > FPS_TOLERANCE:
+        raise ValueError("capture cadence incompatible with 30 FPS")
     return indices
 
 
@@ -49,7 +46,7 @@ class Feedback:
 
 
 class HeelLiftResearch:
-    def __init__(self, view: str, pose_path=FULL, model_dir=MODELS, max_bytes=192 * 1024**2):
+    def __init__(self, view: str, pose_path=FULL, model_dir=MODELS, max_bytes=768 * 1024**2):
         self.view = view
         self.pose_path = pose_path
         self.max_bytes = max_bytes
@@ -105,6 +102,11 @@ class HeelLiftResearch:
         self.frames.clear()
         self.bytes = 0
 
+    def retain_from(self, timestamp_ms):
+        """Keep capture frames at/after a completed endpoint for the next cycle."""
+        while self.frames and self.frames[0][0] < timestamp_ms:
+            self.bytes -= self.frames.popleft()[1].nbytes
+
     def capture(self, timestamp, frame):
         if self.frozen is None:
             return
@@ -130,7 +132,9 @@ class HeelLiftResearch:
 
             frames = self.frames if frames is None else frames
             times = [timestamp for timestamp, _ in frames]
-            indices = sample_indices(times, rep.start_ms, rep.end_ms)
+            indices = sample_indices(times, rep.start_ms, rep.end_ms + round(1000 / FPS))
+            selected_times = [times[index] for index in indices]
+            measured_fps = (len(indices) - 1) * 1000 / (selected_times[-1] - selected_times[0])
             # Iteration avoids random indexing into the deque for each sampled frame.
             selected = set(indices)
             poses = []
@@ -142,10 +146,9 @@ class HeelLiftResearch:
                     if shape is not None and frame.shape != shape:
                         raise ValueError("camera dimensions changed during repetition")
                     shape = frame.shape
-                    timestamp = round((len(poses) + round(rep.start_ms * FPS / 1000)) * 1000 / FPS)
-                    poses.append(normalized_pose_array(detector.detect(frame, timestamp)))
+                    poses.append(normalized_pose_array(detector.detect(frame, times[index])))
             height, width = shape[:2]
-            result = assess_pose(np.asarray(poses, dtype=np.float32), width, height, FPS,
+            result = assess_pose(np.asarray(poses, dtype=np.float32), width, height, measured_fps,
                                  self.view, self.frozen)["targets"][TARGET]
             if result["status"] != "assessed":
                 return Feedback(rep.id, reason=result["reason"])

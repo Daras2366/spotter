@@ -30,6 +30,20 @@ class SquatTrackerTests(unittest.TestCase):
             [170, 164, 169, 170, 170, 150, 140, 140, 154, 168, 170]))
         self.assertEqual((len(reps), tracker.partials), (0, 1))
 
+    def test_idle_arms_steps_turns_and_small_bends_do_not_make_partials(self):
+        tracker = SquatTracker(Settings(smoothing_ms=0))
+        angles = [170, 170, 170, 159, 151, 164, 170, 170,
+                  149, 145, 166, 170, 170, 170]
+        for index, angle in enumerate(angles):
+            tracker.update(Observation(index * 100, angle, None))
+        self.assertEqual((tracker.count, tracker.partials), (0, 0))
+
+    def test_one_visible_knee_can_complete_squat(self):
+        tracker = SquatTracker(Settings(smoothing_ms=0))
+        for index, angle in enumerate((170, 150, 125, 95, 95, 115, 140, 168, 170)):
+            tracker.update(Observation(index * 100, angle, None))
+        self.assertEqual((tracker.count, tracker.partials), (1, 0))
+
     def test_tempos_and_variable_timestamps(self):
         for tempo in (0.42, 1, 3):
             observations = [item for i, item in enumerate(synthetic_cycle(17, tempo))
@@ -107,16 +121,38 @@ class ResearchGateTests(unittest.TestCase):
             self.assertEqual(result.reason, "insufficient tracking observations")
             self.assertIsNone(result.score)
 
+    def test_completed_cycle_keeps_already_captured_future_frames(self):
+        import numpy as np
+
+        research = HeelLiftResearch("front")
+        research.frozen = {"heel_lift": object()}
+        frame = np.zeros((2, 2, 3), dtype=np.uint8)
+        for timestamp in (0, 33, 66, 99):
+            research.capture(timestamp, frame)
+        research.retain_from(66)
+        self.assertEqual([timestamp for timestamp, _ in research.frames], [66, 99])
+        self.assertEqual(research.bytes, 2 * frame.nbytes)
+
     def test_offline_grid_and_variable_capture(self):
         ideal = [round(i * 1000 / 30) for i in range(61)]
         self.assertEqual(sample_indices(ideal, 0, 2000), list(range(60)))
         jittered = [value + (i % 5 - 2 if 0 < i < 60 else 0)
                     for i, value in enumerate(ideal)]
         self.assertEqual(sample_indices(jittered, 0, 2000), list(range(60)))
+        measured = [round(i * 1000 / 29.7) for i in range(61)]
+        self.assertEqual(sample_indices(measured, measured[0], measured[-1] + 33), list(range(61)))
+        burst = ideal.copy()
+        burst[20] = burst[19] + 12  # Delivery jitter; no frame was invented or dropped.
+        burst[21] = burst[20] + 49
+        self.assertEqual(sample_indices(burst, 0, 2000), list(range(60)))
+        with self.assertRaisesRegex(ValueError, "cadence"):
+            sample_indices(measured[:20] + measured[21:], measured[0], measured[-1] + 33)
         with self.assertRaisesRegex(ValueError, "cadence"):
             sample_indices(ideal[::2], 0, 2000)
         with self.assertRaisesRegex(ValueError, "buffer"):
             sample_indices(ideal[1:], 0, 2000)
+
+        self.assertGreaterEqual(HeelLiftResearch("front").max_bytes, 79 * 1080 * 1920 * 3)
 
 
     def test_live_features_equal_offline_for_30hz_fixture(self):
@@ -182,10 +218,10 @@ class ResearchGateTests(unittest.TestCase):
             feedback = research.assess(rep)
         self.assertEqual((feedback.rep_id, feedback.status, feedback.score),
                          (7, "source criterion detected", 0.8))
-        offline = np.array([normalized_pose_array(pose(t, i)) for i, t in enumerate(ticks[:-1])])
+        offline = np.array([normalized_pose_array(pose(t, i)) for i, t in enumerate(ticks)])
         assess_pose(offline, 20, 10, 30, "side", research.frozen)
         np.testing.assert_array_equal(vectors[0], vectors[1])
-        self.assertEqual(vectors[0][0, order.index("duration_s")], 1.0)
+        self.assertEqual(vectors[0][0, order.index("duration_s")], 31 / 30)
 
         research.clear()
         self.assertEqual(research.assess(rep).reason, "capture buffer incomplete")

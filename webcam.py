@@ -1,7 +1,9 @@
 """Live pose preview. Frames stay in memory and are never saved or sent."""
 
 import argparse
+from collections import deque
 from pathlib import Path
+from statistics import median
 import time
 
 import cv2
@@ -13,6 +15,7 @@ from repetition_tracker import (
     ArmProgress, CurlRepetitionTracker, RepetitionFrame, RepetitionResult,
     format_diagnostic,
 )
+from capture_stream import CaptureStream
 
 
 MODEL_PATH = Path(__file__).resolve().parent / "models" / "pose_landmarker_lite.task"
@@ -130,6 +133,114 @@ def print_repetition_summary(rep: RepetitionResult) -> None:
           f"valid frames {rep.valid_frame_ratio:.0%}")
 
 
+def run_squats(camera, args) -> int:
+    """Acquire every camera frame while processing only the newest one with Lite."""
+    from live_squats import LiveSquats
+
+    if args.capture_width:
+        camera.set(cv2.CAP_PROP_FRAME_WIDTH, args.capture_width)
+    if args.capture_height:
+        camera.set(cv2.CAP_PROP_FRAME_HEIGHT, args.capture_height)
+    if args.capture_fourcc:
+        accepted = camera.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*args.capture_fourcc))
+        print(f"Camera FourCC {args.capture_fourcc}: setting accepted {bool(accepted)}", flush=True)
+    requested_fps = 30
+    request_accepted = bool(camera.set(cv2.CAP_PROP_FPS, requested_fps))
+    reported_fps = camera.get(cv2.CAP_PROP_FPS)
+    fourcc_value = int(camera.get(cv2.CAP_PROP_FOURCC))
+    reported_fourcc = "".join(chr((fourcc_value >> (8 * i)) & 255) for i in range(4))
+    print(f"Camera FPS: requested {requested_fps}; setting accepted {request_accepted}; "
+          f"driver reports {reported_fps:.2f}, {int(camera.get(cv2.CAP_PROP_FRAME_WIDTH))}x"
+          f"{int(camera.get(cv2.CAP_PROP_FRAME_HEIGHT))} {reported_fourcc!r}. "
+          "Measured raw cadence follows.", flush=True)
+    if args.capture_probe_seconds:
+        stream = CaptureStream(camera).start()
+        try:
+            end = time.perf_counter() + args.capture_probe_seconds
+            sequence = 0
+            while time.perf_counter() < end:
+                item = stream.next(sequence, timeout=.5)
+                if item is not None:
+                    sequence = item[0]
+            print(f"Raw camera probe: {stream.stats()}", flush=True)
+            return 0
+        finally:
+            stream.stop()
+
+    squats = LiveSquats(args.view, args.visibility, external_capture=True)
+    stream = None
+    try:
+        with PoseDetector(MODEL_PATH) as detector:
+            stream = CaptureStream(camera, sink=squats.capture_raw).start()
+            sequence = 0
+            previous_pose_ms = -1
+            processed = skipped = 0
+            posed_at = deque(maxlen=90)
+            displayed_at = deque(maxlen=90)
+            pose_durations = deque(maxlen=90)
+            last_report = time.perf_counter()
+            while True:
+                item = stream.next(sequence)
+                if item is None:
+                    continue
+                sequence, timestamp_ms, frame, missed = item
+                skipped += missed
+                if timestamp_ms <= previous_pose_ms:
+                    # The real capture timestamps are not changed to satisfy VIDEO mode.
+                    continue
+                previous_pose_ms = timestamp_ms
+                pose_start = time.perf_counter()
+                pose = detector.detect(frame, timestamp_ms)
+                pose_durations.append((time.perf_counter() - pose_start) * 1000)
+                posed_at.append(time.perf_counter())
+                processed += 1
+                squats.update(pose, frame)
+                display_frame = cv2.flip(frame, 1)
+                if pose.detected:
+                    draw_pose(display_frame, pose, mirrored=True)
+                pose_fps = ((len(posed_at) - 1) / (posed_at[-1] - posed_at[0])
+                            if len(posed_at) > 1 and posed_at[-1] > posed_at[0] else 0.0)
+                raw = stream.stats()
+                capture_warning = (raw['acquired'] >= 60 and
+                                   (abs(raw['window_fps'] - 30) > .5 or raw['gaps_over_50_ms']
+                                    or raw['interval_min_ms'] < 10))
+                squats.draw(display_frame, pose_fps, raw_fps=raw['window_fps'],
+                            dropped=skipped, capture_warning=capture_warning)
+                cv2.imshow("Spotter - Squats", display_frame)
+                key = cv2.waitKey(1) & 0xFF
+                displayed_at.append(time.perf_counter())
+                display_fps = ((len(displayed_at) - 1) / (displayed_at[-1] - displayed_at[0])
+                               if len(displayed_at) > 1 and displayed_at[-1] > displayed_at[0] else 0.0)
+                if key in (ord("q"), ord("Q")):
+                    break
+                if key in (ord("r"), ord("R")):
+                    squats.reset()
+                now = time.perf_counter()
+                if args.capture_diagnostics and now - last_report >= 5:
+                    frames, bytes_used, buffer_fps = squats.buffer_stats()
+                    print(f"Capture: requested={requested_fps} reported={reported_fps:.1f} "
+                          f"raw_total={raw['raw_fps']:.1f}fps raw_window={raw['window_fps']:.1f}fps "
+                          f"interval_p50={raw['interval_median_ms']:.1f}ms "
+                          f"interval_p95={raw['interval_p95_ms']:.1f}ms "
+                          f"gaps_over_50ms={raw['gaps_over_50_ms']} acquired={raw['acquired']} "
+                          f"pose={pose_fps:.1f}fps pose_p50={median(pose_durations):.1f}ms "
+                          f"display={display_fps:.1f}fps processed={processed} skipped_for_pose={skipped} "
+                          f"research_buffer={frames}frames/{bytes_used / 1024**2:.1f}MiB "
+                          f"buffer_rate={buffer_fps:.1f}fps", flush=True)
+                    last_report = now
+    except (OSError, RuntimeError, ValueError, cv2.error) as error:
+        print(f"Squat preview stopped: {error}")
+        return 1
+    finally:
+        if stream is not None:
+            stream.stop()
+        else:
+            camera.release()
+        squats.close()
+        cv2.destroyAllWindows()
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Spotter live exercise preview")
     parser.add_argument("--camera", type=int, default=0, help="OpenCV camera index (default: 0)")
@@ -139,11 +250,24 @@ def main() -> int:
     parser.add_argument("--exercise", choices=("curl", "squat"), default="curl")
     parser.add_argument("--view", choices=("side", "front", "diagonal"), default="unspecified",
                         help="manually selected squat camera view")
+    parser.add_argument("--capture-diagnostics", action="store_true",
+                        help="print five-second raw camera, pose, display, and buffer measurements in squat mode")
+    parser.add_argument("--capture-probe-seconds", type=float, default=0,
+                        help="measure raw squat camera acquisition without pose processing or display")
+    parser.add_argument("--capture-fourcc", choices=("MJPG", "YUY2"),
+                        help="request a camera pixel format for squat capture")
+    parser.add_argument("--capture-width", type=int, help="request squat camera width")
+    parser.add_argument("--capture-height", type=int, help="request squat camera height")
     args = parser.parse_args()
 
     if not MODEL_PATH.is_file():
         print(f"Missing model: {MODEL_PATH}\nRun: .\\.venv\\Scripts\\python.exe download_model.py")
         return 1
+    if args.capture_probe_seconds < 0 or (args.capture_probe_seconds and args.exercise != "squat"):
+        parser.error("capture probe requires squat mode and nonnegative duration")
+    if ((args.capture_width is not None and args.capture_width <= 0)
+            or (args.capture_height is not None and args.capture_height <= 0)):
+        parser.error("capture dimensions must be positive")
 
     squats = None
     camera = cv2.VideoCapture(args.camera, cv2.CAP_DSHOW)
@@ -151,6 +275,9 @@ def main() -> int:
         print(f"Could not open camera {args.camera}. Check permissions or try --camera 1.")
         camera.release()
         return 1
+
+    if args.exercise == "squat":
+        return run_squats(camera, args)
 
     start = time.perf_counter()
     previous_time = start

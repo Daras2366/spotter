@@ -14,6 +14,7 @@ class Landmark:
     y: float
     z: float
     visibility: float | None
+    presence: float | None = None
 
 
 @dataclass(frozen=True)
@@ -72,7 +73,8 @@ class PoseDetector:
 
         def copy_landmarks(items: list) -> tuple[Landmark, ...]:
             return tuple(
-                Landmark(point.x, point.y, point.z, point.visibility) for point in items
+                Landmark(point.x, point.y, point.z, point.visibility,
+                         getattr(point, "presence", None)) for point in items
             )
 
         normalized = copy_landmarks(result.pose_landmarks[0]) if result.pose_landmarks else ()

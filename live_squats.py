@@ -1,6 +1,7 @@
 """Webcam squat adapter using the shared preview and pose capture loop."""
 
 from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 
 import cv2
 
@@ -10,11 +11,13 @@ from squat_tracker import Observation, SquatTracker
 
 
 class LiveSquats:
-    def __init__(self, view, visibility):
+    def __init__(self, view, visibility, external_capture=False):
         self.view = view
         self.extractor = SquatFeatureExtractor(visibility)
         self.tracker = SquatTracker()
         self.research = HeelLiftResearch(view)
+        self.external_capture = external_capture
+        self.buffer_lock = Lock()
         self.worker = ThreadPoolExecutor(max_workers=1) if self.research.frozen is not None else None
         self.pending = None
         self.feedback = None
@@ -23,13 +26,26 @@ class LiveSquats:
     def reset(self):
         self.extractor.reset()
         self.tracker.reset()
-        self.research.clear()
+        with self.buffer_lock:
+            self.research.clear()
         self.feedback = None
 
     def close(self):
         if self.worker is not None:
             self.worker.shutdown(wait=False, cancel_futures=True)
-        self.research.clear()
+        with self.buffer_lock:
+            self.research.clear()
+
+    def capture_raw(self, timestamp_ms, frame):
+        with self.buffer_lock:
+            self.research.capture(timestamp_ms, frame)
+
+    def buffer_stats(self):
+        with self.buffer_lock:
+            times = [timestamp for timestamp, _ in self.research.frames]
+            return len(times), self.research.bytes, (
+                (len(times) - 1) * 1000 / (times[-1] - times[0])
+                if len(times) > 1 and times[-1] > times[0] else 0.0)
 
     def update(self, pose, frame):
         if self.pending is not None and self.pending.done():
@@ -43,9 +59,10 @@ class LiveSquats:
                                   features.right_knee_angle, pose)
         knees = len(observation.angles)
         self.quality = ("Tracking good (both knees)" if knees == 2 else
-                        "Tracking limited (one knee)" if knees else
+                        "Counting with one knee (form evidence limited)" if knees else
                         "Pose detected, knees unavailable" if pose.detected else "No pose detected")
-        self.research.capture(pose.timestamp_ms, frame)
+        if not self.external_capture:
+            self.capture_raw(pose.timestamp_ms, frame)
         rep = self.tracker.update(observation)
         if rep is None:
             return
@@ -55,19 +72,24 @@ class LiveSquats:
             self.feedback = Feedback(rep.id, reason="research worker busy")
         else:
             self.feedback = Feedback(rep.id, status="assessment pending")
-            self.pending = self.worker.submit(self.research.assess, rep, tuple(self.research.frames))
-        self.research.clear()
-        self.research.capture(pose.timestamp_ms, frame)
+            with self.buffer_lock:
+                frames = tuple(self.research.frames)
+            self.pending = self.worker.submit(self.research.assess, rep, frames)
+        with self.buffer_lock:
+            self.research.retain_from(rep.end_ms)
 
-    def draw(self, frame, fps):
+    def draw(self, frame, fps, raw_fps=None, dropped=0, capture_warning=False):
         view = self.view.upper() if self.view != "unspecified" else "VIEW UNSPECIFIED"
         feedback = self.feedback
         lines = [
-            f"SPOTTER | SQUATS | {view}   FPS {fps:.1f}",
+            f"SPOTTER | SQUATS | {view}   Pose {fps:.1f} FPS",
+            f"Raw {raw_fps:.1f} FPS   Skipped for pose {dropped}" if raw_fps is not None else "",
+            "Heel-lift capture: 30 FPS unavailable" if capture_warning else "",
             self.quality,
             f"Reps {self.tracker.count}   Partial attempts {self.tracker.partials}",
             self.tracker.phase.value,
         ]
+        lines = [line for line in lines if line]
         if feedback is not None:
             lines.append(f"Rep #{feedback.rep_id} | Heel-lift research model")
             if feedback.score is None:
