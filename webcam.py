@@ -167,10 +167,17 @@ def run_squats(camera, args) -> int:
         finally:
             stream.stop()
 
-    squats = LiveSquats(args.view, args.visibility, external_capture=True)
+    try:
+        squats = LiveSquats(args.view, args.visibility, external_capture=True,
+                            experimental_form=args.experimental_form)
+    except (OSError, ValueError) as error:
+        camera.release()
+        print(f"Squat models unavailable: {error}")
+        return 1
     stream = None
     try:
         with PoseDetector(MODEL_PATH) as detector:
+            cv2.namedWindow("Spotter - Squats", cv2.WINDOW_NORMAL)
             stream = CaptureStream(camera, sink=squats.capture_raw).start()
             sequence = 0
             previous_pose_ms = -1
@@ -204,8 +211,8 @@ def run_squats(camera, args) -> int:
                 capture_warning = (raw['acquired'] >= 60 and
                                    (abs(raw['window_fps'] - 30) > .5 or raw['gaps_over_50_ms']
                                     or raw['interval_min_ms'] < 10))
-                squats.draw(display_frame, pose_fps, raw_fps=raw['window_fps'],
-                            dropped=skipped, capture_warning=capture_warning)
+                display_frame = squats.draw(display_frame, pose_fps, raw_fps=raw['window_fps'],
+                                            dropped=skipped, capture_warning=capture_warning)
                 cv2.imshow("Spotter - Squats", display_frame)
                 key = cv2.waitKey(1) & 0xFF
                 displayed_at.append(time.perf_counter())
@@ -215,6 +222,8 @@ def run_squats(camera, args) -> int:
                     break
                 if key in (ord("r"), ord("R")):
                     squats.reset()
+                if key in (ord("d"), ord("D")):
+                    squats.toggle_diagnostics()
                 now = time.perf_counter()
                 if args.capture_diagnostics and now - last_report >= 5:
                     frames, bytes_used, buffer_fps = squats.buffer_stats()
@@ -248,6 +257,8 @@ def main() -> int:
     parser.add_argument("--alpha", type=float, default=0.3, help="EMA alpha (default: 0.3)")
     parser.add_argument("--diagnostics", action="store_true", help="print per-arm segmentation decisions every frame")
     parser.add_argument("--exercise", choices=("curl", "squat"), default="curl")
+    parser.add_argument("--experimental-form", action="store_true",
+                        help="show opt-in source-specific squat depth, back and heel predictions")
     parser.add_argument("--view", choices=("side", "front", "diagonal"), default="unspecified",
                         help="manually selected squat camera view")
     parser.add_argument("--capture-diagnostics", action="store_true",
@@ -265,6 +276,8 @@ def main() -> int:
         return 1
     if args.capture_probe_seconds < 0 or (args.capture_probe_seconds and args.exercise != "squat"):
         parser.error("capture probe requires squat mode and nonnegative duration")
+    if args.experimental_form and args.exercise != "squat":
+        parser.error("experimental form analysis requires --exercise squat")
     if ((args.capture_width is not None and args.capture_width <= 0)
             or (args.capture_height is not None and args.capture_height <= 0)):
         parser.error("capture dimensions must be positive")

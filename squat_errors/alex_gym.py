@@ -111,10 +111,10 @@ def load_source(source: Path = SOURCE) -> tuple[pd.DataFrame, np.ndarray, np.nda
     return table, front, lateral, manifest
 
 
-def sequence_features(sequence: np.ndarray, aspect: float = 1080 / 1920) -> np.ndarray:
-    """2D geometry from observed normalized XY; zero triplets mean missing pose."""
-    if sequence.shape != (16, 33, 3) or aspect <= 0:
-        raise ValueError("Expected 16 frames of 33 xyz landmarks")
+def _sequence_features_any(sequence: np.ndarray, aspect: float) -> np.ndarray:
+    """Original ALEX geometry statistics over real, distinct observations."""
+    if sequence.ndim != 3 or sequence.shape[1:] != (33, 3) or not 4 <= len(sequence) <= 16 or aspect <= 0:
+        raise ValueError("Expected 4-16 frames of 33 xyz landmarks")
     valid = np.isfinite(sequence).all(axis=-1) & np.any(sequence != 0, axis=-1)
     valid &= np.all((sequence[..., :2] >= 0) & (sequence[..., :2] <= 1), axis=-1)
     p = sequence[..., :2].astype(np.float64).copy()
@@ -142,9 +142,21 @@ def sequence_features(sequence: np.ndarray, aspect: float = 1080 / 1920) -> np.n
     for name in BASE_FEATURES:
         observed = values[name][np.isfinite(values[name])]
         result.extend((float(observed.min()), float(observed.max()), float(observed.mean()),
-                       float(np.ptp(observed)), len(observed) / 16) if len(observed)
+                       float(np.ptp(observed)), len(observed) / len(sequence)) if len(observed)
                       else (np.nan, np.nan, np.nan, np.nan, 0.))
     return np.asarray(result, dtype=np.float64)
+
+
+def sequence_features(sequence: np.ndarray, aspect: float = 1080 / 1920) -> np.ndarray:
+    """Frozen 16-observation ALEX representation."""
+    if sequence.shape != (16, 33, 3):
+        raise ValueError("Expected 16 frames of 33 xyz landmarks")
+    return _sequence_features_any(sequence, aspect)
+
+
+def variable_sequence_features(sequence: np.ndarray, aspect: float = 1080 / 1920) -> np.ndarray:
+    """Same geometry summaries on 4-16 actual observations; no interpolation."""
+    return _sequence_features_any(sequence, aspect)
 
 
 def eligible(x: np.ndarray, target: str) -> np.ndarray:
