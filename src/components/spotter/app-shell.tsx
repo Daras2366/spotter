@@ -74,7 +74,7 @@ function Navigation({
   );
 }
 
-function SidebarContent({ currentPath, onNavigate }: { currentPath: string; onNavigate?: () => void }) {
+function SidebarContent({ currentPath, onNavigate }: { currentPath: string; onNavigate?: (() => void) | undefined }) {
   return (
     <div className="flex h-full flex-col px-5 py-6">
       <Brand />
