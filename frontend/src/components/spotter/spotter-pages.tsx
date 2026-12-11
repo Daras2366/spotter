@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Activity,
@@ -27,6 +27,8 @@ import {
 
 import { demoWorkoutSnapshot, mockSessions, weeklyActivity } from "@/data/mock-data";
 import { SUPPORTED_EXERCISES, type SessionQuality, type WorkoutSession } from "@/types/spotter";
+import { loadSessions } from "@/lib/session-record";
+import { SessionSummary } from "@/components/spotter/live-session-real";
 
 const experimentalNote =
   "Note: This is experimental model feedback based on research datasets. It is not a certified coach and may be inaccurate. Use it for learning and self-tracking, not as authoritative training advice.";
@@ -667,15 +669,47 @@ function SessionDetail({ session }: { session: WorkoutSession }) {
 export function HistoryPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedSession = mockSessions.find((session) => session.id === selectedId);
+  const [liveSessions, setLiveSessions] = useState<ReturnType<typeof loadSessions>>([]);
+  useEffect(() => setLiveSessions(loadSessions()), []);
+  const [selectedLiveId, setSelectedLiveId] = useState<string | null>(null);
+  const selectedLive = liveSessions.find((session) => session.id === selectedLiveId);
 
   return (
     <>
       <PageIntro
         eyebrow="Your practice log"
         title="Every session, in one place."
-        description="Browse example bodyweight squat sessions and open a sample summary. This history is demonstration content only."
-        action={<DemoBadge>Sample history</DemoBadge>}
+        description="Your recorded squat sessions appear below. Sample sessions are shown separately."
       />
+      <Surface className="mb-5">
+        <SectionHeading
+          title="Your recorded sessions"
+          subtitle="Stored in this browser on this device."
+        />
+        {liveSessions.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No live sessions saved yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {liveSessions.map((session) => (
+              <button
+                key={session.id}
+                onClick={() => setSelectedLiveId(session.id)}
+                className="block w-full rounded-xl border border-border p-3 text-left text-sm"
+                aria-pressed={selectedLiveId === session.id}
+              >
+                {new Date(session.startedAt).toLocaleString()} · {session.repetitions} completed
+                reps · {session.partialAttempts} partial attempts
+              </button>
+            ))}
+          </div>
+        )}
+        {selectedLive && (
+          <div className="mt-4">
+            <SessionSummary record={selectedLive} />
+          </div>
+        )}
+      </Surface>
+      <h3 className="mb-4 text-base font-bold">Sample history · demo data</h3>
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         <div className="rounded-[22px] bg-peach/75 p-4">
           <div className="flex items-center gap-2 text-[10px] font-semibold text-muted-foreground">

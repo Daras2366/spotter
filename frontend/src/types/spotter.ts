@@ -108,3 +108,33 @@ export interface SquatInferenceResult {
   completed_rep: LiveCompletedRep | null;
   latest_completed_rep: LiveCompletedRep | null;
 }
+
+export type AssessmentStatus = "detected" | "not_detected" | "unable_to_assess";
+export interface RecordedAssessment {
+  status: AssessmentStatus;
+  reason: string | null;
+}
+export interface RecordedRep {
+  repId: number;
+  timestampMs: number;
+  durationMs: number | null;
+  depth: RecordedAssessment;
+  back: RecordedAssessment;
+  heel: RecordedAssessment;
+}
+export interface RecordedWindow {
+  windowId: number;
+  back: RecordedAssessment;
+  heel: RecordedAssessment;
+  repId: number | null;
+}
+export interface RecordedSession {
+  id: string;
+  startedAt: string;
+  elapsedMs: number;
+  repetitions: number;
+  partialAttempts: number;
+  trackingGaps: number;
+  reps: RecordedRep[];
+  windows: RecordedWindow[];
+}

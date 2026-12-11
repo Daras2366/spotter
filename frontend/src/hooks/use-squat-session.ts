@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getSpotterApiConfig, sendFrame } from "@/services/spotter-api";
 import type { LiveConnectionState, SquatInferenceResult } from "@/types/spotter";
+import type { RecordedSession } from "@/types/spotter";
+import { SessionRecorder, saveSession } from "@/lib/session-record";
+import { VoiceFeedback } from "@/lib/voice-feedback";
 
 const TARGET_FPS = 15;
 const MAX_CAPTURE_WIDTH = 640;
@@ -10,7 +13,7 @@ const MAX_CAPTURE_HEIGHT = 480;
 type ServerMessage =
   | { type: "ready"; session_id: string }
   | { type: "result"; frame_id: string }
-  | { type: "reset" }
+  | { type: "reset"; session_id: string }
   | { type: "ended" }
   | { type: "error"; code: string; detail: string; frame_id?: string };
 
@@ -41,6 +44,21 @@ export function useSquatSession() {
   const [skippedFrames, setSkippedFrames] = useState(0);
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [cameraId, setCameraId] = useState("");
+  const [mirrored, setMirrored] = useState(true);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [announceReps, setAnnounceReps] = useState(false);
+  const [summary, setSummary] = useState<RecordedSession | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const recorderRef = useRef<SessionRecorder | null>(null);
+  const voiceRef = useRef<VoiceFeedback | null>(null);
+  const voiceEnabledRef = useRef(false);
+  const announceRepsRef = useRef(false);
+  voiceEnabledRef.current = voiceEnabled;
+  announceRepsRef.current = announceReps;
+
+  useEffect(() => {
+    if (!voiceEnabled) voiceRef.current?.cancel();
+  }, [voiceEnabled]);
 
   const dispose = useCallback(() => {
     generationRef.current += 1;
@@ -65,12 +83,19 @@ export function useSquatSession() {
     streamRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
     startingRef.current = false;
+    voiceRef.current?.cancel();
   }, []);
 
   useEffect(() => () => dispose(), [dispose]);
 
   const stop = useCallback(() => {
     setState("ending");
+    const record = recorderRef.current?.finish(Date.now()) ?? null;
+    recorderRef.current = null;
+    if (record) {
+      setSummary(record);
+      setSaveFailed(!saveSession(record));
+    }
     dispose();
     setResult(null);
     setError(null);
@@ -87,6 +112,10 @@ export function useSquatSession() {
     const generation = ++generationRef.current;
     setError(null);
     setResult(null);
+    setSummary(null);
+    setSaveFailed(false);
+    recorderRef.current = null;
+    voiceRef.current?.reset();
     setElapsedSeconds(0);
     setInferenceFps(0);
     setSkippedFrames(0);
@@ -112,6 +141,13 @@ export function useSquatSession() {
         return;
       }
       streamRef.current = stream;
+      const track = stream.getVideoTracks()[0];
+      const cameraLabel = track?.label ?? "";
+      setMirrored(
+        track?.getSettings().facingMode === "user" ||
+          (!track?.getSettings().facingMode &&
+            !/rear|back|environment|external|usb/i.test(cameraLabel)),
+      );
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
@@ -240,6 +276,11 @@ export function useSquatSession() {
         if (message.type === "ready") {
           readyRef.current = true;
           startedAtRef.current = Date.now();
+          recorderRef.current = new SessionRecorder(
+            message.session_id,
+            new Date(startedAtRef.current).toISOString(),
+            startedAtRef.current,
+          );
           durationTimerRef.current = setInterval(
             () => setElapsedSeconds(Math.floor((Date.now() - startedAtRef.current) / 1000)),
             1000,
@@ -253,6 +294,19 @@ export function useSquatSession() {
             return;
           }
           const inference = message as SquatInferenceResult;
+          recorderRef.current?.add(inference);
+          if (
+            voiceEnabledRef.current &&
+            typeof window !== "undefined" &&
+            "speechSynthesis" in window &&
+            "SpeechSynthesisUtterance" in window
+          ) {
+            voiceRef.current ??= new VoiceFeedback(
+              window.speechSynthesis,
+              (text) => new SpeechSynthesisUtterance(text),
+            );
+            voiceRef.current.accept(inference, Date.now(), announceRepsRef.current);
+          }
           setResult(inference);
           setResponseLatencyMs(Math.round(performance.now() - sentAtRef.current));
           const receipts = [...receiptsRef.current, performance.now()].slice(-20);
@@ -273,6 +327,12 @@ export function useSquatSession() {
           scheduleCapture();
         } else if (message.type === "reset") {
           resetPendingRef.current = false;
+          voiceRef.current?.reset();
+          recorderRef.current = new SessionRecorder(
+            `${message.session_id}:${Date.now()}`,
+            new Date().toISOString(),
+            Date.now(),
+          );
           setResult(null);
           setElapsedSeconds(0);
           startedAtRef.current = Date.now();
@@ -323,6 +383,7 @@ export function useSquatSession() {
       return;
     if (captureTimerRef.current) clearTimeout(captureTimerRef.current);
     resetPendingRef.current = true;
+    voiceRef.current?.cancel();
     if (!inFlightRef.current) socketRef.current.send(JSON.stringify({ type: "reset" }));
   }, []);
 
@@ -338,6 +399,14 @@ export function useSquatSession() {
     cameras,
     cameraId,
     setCameraId,
+    mirrored,
+    setMirrored,
+    voiceEnabled,
+    setVoiceEnabled,
+    announceReps,
+    setAnnounceReps,
+    summary,
+    saveFailed,
     start,
     stop,
     reset,
