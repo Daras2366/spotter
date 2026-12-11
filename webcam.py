@@ -2,23 +2,22 @@
 
 import argparse
 from collections import deque
-from pathlib import Path
 from statistics import median
 import time
 
 import cv2
 import mediapipe as mp
 
-from curl_features import ArmResult, CurlFeatureExtractor, CurlFrame, FeatureValues
-from pose_detector import PoseDetector, PoseFrame, is_visible, next_timestamp_ms, normalized_to_pixel
-from repetition_tracker import (
+from spotter_ml.exercises.curl.features import ArmResult, CurlFeatureExtractor, CurlFrame, FeatureValues
+from spotter_ml.core.pose_detector import PoseDetector, PoseFrame, is_visible, next_timestamp_ms, normalized_to_pixel
+from spotter_ml.exercises.curl.tracker import (
     ArmProgress, CurlRepetitionTracker, RepetitionFrame, RepetitionResult,
     format_diagnostic,
 )
-from capture_stream import CaptureStream
+from spotter_ml.core.capture_stream import CaptureStream
+from spotter_ml.paths import POSE_LITE as MODEL_PATH
 
 
-MODEL_PATH = Path(__file__).resolve().parent / "models" / "pose_landmarker_lite.task"
 CONNECTIONS = mp.tasks.vision.PoseLandmarksConnections.POSE_LANDMARKS
 VISIBILITY_THRESHOLD = 0.5
 
@@ -135,7 +134,7 @@ def print_repetition_summary(rep: RepetitionResult) -> None:
 
 def run_squats(camera, args) -> int:
     """Acquire every camera frame while processing only the newest one with Lite."""
-    from live_squats import LiveSquats
+    from spotter_ml.exercises.squat.live import LiveSquats
 
     if args.capture_width:
         camera.set(cv2.CAP_PROP_FRAME_WIDTH, args.capture_width)
@@ -272,7 +271,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if not MODEL_PATH.is_file():
-        print(f"Missing model: {MODEL_PATH}\nRun: .\\.venv\\Scripts\\python.exe download_model.py")
+        print(f"Missing model: {MODEL_PATH}\nRun: .\\.venv\\Scripts\\python.exe -m scripts.setup.download_model")
         return 1
     if args.capture_probe_seconds < 0 or (args.capture_probe_seconds and args.exercise != "squat"):
         parser.error("capture probe requires squat mode and nonnegative duration")
@@ -301,7 +300,7 @@ def main() -> int:
     try:
         with PoseDetector(MODEL_PATH) as detector:
             if args.exercise == "squat":
-                from live_squats import LiveSquats
+                from spotter_ml.exercises.squat.live import LiveSquats
 
                 squats = LiveSquats(args.view, args.visibility)
             else:

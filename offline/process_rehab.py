@@ -18,7 +18,7 @@ from offline.annotations import alignment_report, annotation_at_frame, squat_ann
 from offline.squat_features import FEATURE_NAMES, SquatFeatureExtractor
 from offline.video_reader import VideoReader
 from offline.visualize import save_feature_plot, save_overlay
-from pose_detector import PoseDetector, PoseFrame, next_timestamp_ms
+from spotter_ml.core.pose_detector import PoseDetector, PoseFrame, next_timestamp_ms
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ANNOTATIONS = ROOT / "data" / "raw" / "rehab24_6" / "Segmentation.csv"

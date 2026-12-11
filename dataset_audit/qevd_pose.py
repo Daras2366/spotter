@@ -12,7 +12,7 @@ import numpy as np
 
 from dataset_audit.qevd_pilot import PLAN, VIDEOS
 from dataset_audit.qevd_supplement import PLAN as CONTROL_PLAN
-from pose_detector import PoseDetector
+from spotter_ml.core.pose_detector import PoseDetector
 
 
 ROOT = Path(__file__).resolve().parents[1]

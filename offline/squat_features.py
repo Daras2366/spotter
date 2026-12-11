@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, fields
 import math
 
-from curl_features import visible_point
-from geometry import angle_at_point, angle_between_vectors, angular_velocity, euclidean_distance, normalized_displacement
-from pose_detector import PoseFrame
+from spotter_ml.exercises.curl.features import visible_point
+from spotter_ml.core.geometry import angle_at_point, angle_between_vectors, angular_velocity, euclidean_distance, normalized_displacement
+from spotter_ml.core.pose_detector import PoseFrame
 
 
 @dataclass(frozen=True)

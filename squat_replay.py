@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from squat_tracker import Observation, SquatTracker
+from spotter_ml.exercises.squat.tracker import Observation, SquatTracker
 
 
 def replay(observations):

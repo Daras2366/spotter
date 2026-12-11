@@ -13,7 +13,7 @@ import mediapipe as mp
 import pandas as pd
 
 from offline.annotations import RepAnnotation
-from pose_detector import PoseFrame, normalized_to_pixel
+from spotter_ml.core.pose_detector import PoseFrame, normalized_to_pixel
 
 
 def save_overlay(frame, pose: PoseFrame, path: Path, threshold: float = 0.6) -> None:

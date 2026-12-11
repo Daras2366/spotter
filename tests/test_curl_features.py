@@ -2,8 +2,8 @@ import math
 
 import pytest
 
-from curl_features import CurlFeatureExtractor, ExponentialMovingAverage
-from pose_detector import Landmark, PoseFrame
+from spotter_ml.exercises.curl.features import CurlFeatureExtractor, ExponentialMovingAverage
+from spotter_ml.core.pose_detector import Landmark, PoseFrame
 
 
 def make_pose(timestamp_ms: int, overrides: dict[int, Landmark] | None = None) -> PoseFrame:

@@ -9,8 +9,8 @@ import numpy as np
 from dataset_audit.qevd_expand import PLAN
 from dataset_audit.qevd_pose import ROOT
 from offline.squat_features import SquatFeatureExtractor
-from pose_detector import Landmark, PoseFrame
-from squat_tracker import Observation, SquatTracker
+from spotter_ml.core.pose_detector import Landmark, PoseFrame
+from spotter_ml.exercises.squat.tracker import Observation, SquatTracker
 
 
 def replay(path, visibility=.6):

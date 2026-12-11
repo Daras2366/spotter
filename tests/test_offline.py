@@ -13,7 +13,7 @@ from offline.process_rehab import pose_arrays
 from offline.splits import split_participants
 from offline.squat_features import SquatFeatureExtractor
 from offline.video_reader import VideoReader
-from pose_detector import Landmark, PoseFrame
+from spotter_ml.core.pose_detector import Landmark, PoseFrame
 import zlib
 
 

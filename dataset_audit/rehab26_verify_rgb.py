@@ -10,7 +10,7 @@ import numpy as np
 
 from dataset_audit.rehab26 import FPS, SOURCE, load_repetitions
 from dataset_audit.rehab26_prepare import RAW, landmark_valid
-from pose_detector import PoseDetector
+from spotter_ml.core.pose_detector import PoseDetector
 
 REPORT = Path(__file__).resolve().parents[1] / "reports/rehab26_squats/rgb_verification"
 MODEL = Path(__file__).resolve().parents[1] / "models/pose_landmarker_lite.task"

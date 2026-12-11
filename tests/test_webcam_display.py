@@ -1,8 +1,8 @@
 import cv2
 import numpy as np
 
-from curl_features import CurlFeatureExtractor
-from pose_detector import Landmark, PoseFrame
+from spotter_ml.exercises.curl.features import CurlFeatureExtractor
+from spotter_ml.core.pose_detector import Landmark, PoseFrame
 from webcam import display_point, draw_features, draw_pose, panel_sides
 
 

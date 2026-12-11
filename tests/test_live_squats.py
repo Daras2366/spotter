@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 
 from squat_replay import replay, synthetic_cycle
-from squat_research import HeelLiftResearch, sample_indices
-from squat_tracker import Observation, Phase, Repetition, Settings, SquatTracker
+from spotter_ml.exercises.squat.tasks_full import HeelLiftResearch, sample_indices
+from spotter_ml.exercises.squat.tracker import Observation, Phase, Repetition, Settings, SquatTracker
 
 
 class SquatTrackerTests(unittest.TestCase):
@@ -164,7 +164,7 @@ class ResearchGateTests(unittest.TestCase):
         from unittest.mock import patch
 
         from dataset_audit.rehab26_prepare import FEATURES
-        from pose_detector import Landmark, PoseFrame
+        from spotter_ml.core.pose_detector import Landmark, PoseFrame
         from squat_errors.independent import target_columns
         from squat_errors.video_test import assess_pose, normalized_pose_array
 
@@ -214,7 +214,7 @@ class ResearchGateTests(unittest.TestCase):
         for i, timestamp in enumerate(ticks):
             research.capture(timestamp, np.full((10, 20, 3), i, dtype=np.uint8))
         rep = Repetition(7, tuple(Observation(t, 140, None) for t in ticks))
-        with patch("pose_detector.PoseDetector", Detector):
+        with patch("spotter_ml.core.pose_detector.PoseDetector", Detector):
             feedback = research.assess(rep)
         self.assertEqual((feedback.rep_id, feedback.status, feedback.score),
                          (7, "source criterion detected", 0.8))
@@ -235,9 +235,9 @@ class ResearchGateTests(unittest.TestCase):
 
         from concurrent.futures import Future
 
-        from live_squats import LiveSquats
-        from pose_detector import PoseFrame
-        from squat_research import Feedback
+        from spotter_ml.exercises.squat.live import LiveSquats
+        from spotter_ml.core.pose_detector import PoseFrame
+        from spotter_ml.exercises.squat.tasks_full import Feedback
 
         live = LiveSquats("front", 0.6)
         try:

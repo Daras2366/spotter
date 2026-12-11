@@ -13,7 +13,7 @@ import numpy as np
 from dataset_audit.qevd_expand import PLAN, VIDEOS
 from dataset_audit.qevd_pilot import diverse
 from dataset_audit.qevd_pose import MODELS, ROOT, SCHEMA, pack
-from pose_detector import PoseDetector
+from spotter_ml.core.pose_detector import PoseDetector
 
 
 OUT = ROOT / "data/processed/qevd/lite_crop_knee_stride2"

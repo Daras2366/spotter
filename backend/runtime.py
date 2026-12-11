@@ -7,9 +7,9 @@ from uuid import uuid4
 
 import numpy as np
 
-from live_squats import LiveSquats
-from pose_detector import PoseDetector
-from webcam import MODEL_PATH
+from spotter_ml.exercises.squat.live import LiveSquats
+from spotter_ml.core.pose_detector import PoseDetector
+from spotter_ml.paths import POSE_LITE as MODEL_PATH
 
 
 def detector_result(assessment, name: str, form) -> dict:

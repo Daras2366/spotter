@@ -7,7 +7,6 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import time
-from pathlib import Path
 
 import cv2
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -17,9 +16,8 @@ import numpy as np
 
 from backend.runtime import SquatSessionRuntime
 from backend.schemas import FrameHeader, InferenceResult
-from webcam import MODEL_PATH
+from spotter_ml.paths import POSE_LITE as MODEL_PATH, ROOT
 
-ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ORIGINS = ("http://127.0.0.1:5173", "http://localhost:5173",
                    "http://127.0.0.1:4173", "http://localhost:4173",
                    "http://127.0.0.1:3000", "http://localhost:3000")

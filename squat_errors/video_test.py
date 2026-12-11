@@ -13,7 +13,7 @@ import cv2
 import numpy as np
 
 from dataset_audit.rehab26_prepare import FEATURES, N_TIME, _summary_row, derive, resample
-from pose_detector import PoseDetector
+from spotter_ml.core.pose_detector import PoseDetector
 from squat_errors.freeze_research import KINDS, load_frozen
 from squat_errors.independent import TARGETS, observation_quality
 

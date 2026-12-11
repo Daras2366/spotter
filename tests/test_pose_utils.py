@@ -1,4 +1,4 @@
-from pose_detector import Landmark, PoseFrame, is_visible, next_timestamp_ms, normalized_to_pixel
+from spotter_ml.core.pose_detector import Landmark, PoseFrame, is_visible, next_timestamp_ms, normalized_to_pixel
 
 
 def test_timestamps_increase_even_within_one_millisecond():

@@ -7,12 +7,12 @@ This experiment uses REHAB24-6 Camera17 only. It keeps the webcam and curl track
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m dataset_audit.download_metadata
-.\.venv\Scripts\python.exe download_model.py
+.\.venv\Scripts\python.exe -m scripts.setup.download_model
 .\.venv\Scripts\python.exe -m offline.acquire_squats
 .\.venv\Scripts\python.exe -m offline.acquire_squats --download
 .\.venv\Scripts\python.exe -m offline.process_all_squats
 .\.venv\Scripts\python.exe -m training.experiment
-.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp=.test_tmp
+.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider
 ```
 
 The acquisition command first prints the exact Camera17 file sizes and already-present files. `--download` fetches only missing individual ZIP members via HTTP byte ranges and checks each ZIP CRC. `process_all_squats` reuses an existing extraction only when its version, source/model hashes and alignment match. It writes `reports/phase6/camera17_audit.json`. `training.experiment` writes the split, chosen configuration, test scores, two test plots and `data/models/phase6/squat_rf.joblib`. The model artifact is for local research, not deployment.
@@ -67,7 +67,7 @@ The original Phase 6 benchmark, its model file and two-person held-out result ar
 .\.venv\Scripts\python.exe -m training.phase6c
 .\.venv\Scripts\python.exe -m training.decoder_sensitivity
 .\.venv\Scripts\python.exe -m training.inference_benchmark
-.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp=.test_tmp
+.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider
 ```
 
 The new CPU-only PyTorch dependency is pinned in `requirements.txt`. `error_analysis.py` reproduces the original RF development folds, then writes source-duration/visibility summaries, per-person errors, a frame-level precision-recall curve and representative traces to ignored `reports/phase6c/`. `phase6c.py` compares the frozen rule and RF with a GRU on the **same outer participants and original source annotations**. Results, loss curves, event plots and per-person charts stay under ignored `reports/phase6c/`; fold checkpoints stay under ignored `data/models/phase6c/`. No form-error model or webcam integration is added.

@@ -5,8 +5,8 @@ import math
 
 import pytest
 
-from curl_features import ArmResult, CurlFrame, ExponentialMovingAverage, FeatureValues
-from repetition_tracker import CurlRepetitionTracker
+from spotter_ml.exercises.curl.features import ArmResult, CurlFrame, ExponentialMovingAverage, FeatureValues
+from spotter_ml.exercises.curl.tracker import CurlRepetitionTracker
 
 
 def _angle_at(time_ms: int, points: list[tuple[int, float]]) -> float:

@@ -10,7 +10,7 @@ The nine Camera17 Phase 5 processed recordings and original `Segmentation.csv` m
 .\.venv\Scripts\python.exe -m form.features
 .\.venv\Scripts\python.exe -m form.eda
 .\.venv\Scripts\python.exe -m form.experiment
-.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp=.test_tmp
+.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider
 .\.venv\Scripts\python.exe -m pip check
 ```
 

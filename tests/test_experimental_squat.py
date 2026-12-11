@@ -1,10 +1,10 @@
 """Regression checks for source-specific experimental form gating."""
 
-from pose_detector import Landmark, PoseFrame
-from experimental_squat import ExperimentalSquatForm
-from camera_view import ViewEligibility, classify_view
-from squat_tracker import Observation, Repetition
-from live_squats import LiveSquats
+from spotter_ml.core.pose_detector import Landmark, PoseFrame
+from spotter_ml.exercises.squat.experimental import ExperimentalSquatForm
+from spotter_ml.core.camera_view import ViewEligibility, classify_view
+from spotter_ml.exercises.squat.tracker import Observation, Repetition
+from spotter_ml.exercises.squat.live import LiveSquats
 import numpy as np
 
 
