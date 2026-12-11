@@ -2,6 +2,20 @@
 
 Spotter is a pose-based exercise research project with single-person webcam prototypes for standing curls and bodyweight squat counting. Squat mode can show experimental heel-lift research feedback when the original frozen model and capture requirements are met. Independent external validation is pending.
 
+## Frontend quick start
+
+The TanStack Start app in `frontend/` runs independently with demonstration data for live sessions and session history. The FastAPI backend and connection to the Python ML pipeline are pending. The demo requires no Python environment, datasets, model weights, or API credentials.
+
+With Bun and Node.js installed, run from the repository root:
+
+```sh
+cd frontend
+bun install --frozen-lockfile
+bun run dev
+```
+
+Open the local URL printed by Vite. From `frontend/`, run `bun run test`, `bun run lint`, and `bun run build` to check the app.
+
 ## Quick start (Windows PowerShell)
 
 Use Python 3.12 from the repository root:
@@ -46,7 +60,8 @@ The synthetic smoke test exercises the same tracker as the webcam. For a fully a
 
 | Path | Purpose |
 | --- | --- |
-| Root Python files | Live curl capture, pose detection, geometry and repetition tracking |
+| `frontend/` | Standalone TanStack Start demo app and frontend tests |
+| Root Python files | Live exercise capture, pose detection, geometry and repetition tracking |
 | `offline/` | REHAB24-6 video acquisition, preprocessing and squat event data |
 | `training/` | Historical squat counting and event detection experiments |
 | `form/` | Phase 7 source-correct/incorrect squat classification |
