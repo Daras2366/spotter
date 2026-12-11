@@ -31,20 +31,18 @@ function Brand() {
         <PersonStanding aria-hidden="true" className="size-6" strokeWidth={2.2} />
       </div>
       <div className="min-w-0">
-        <div className="text-[19px] font-bold leading-tight tracking-tight text-foreground">Spotter</div>
-        <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">AI Workout Assistant</div>
+        <div className="text-[19px] font-bold leading-tight tracking-tight text-foreground">
+          Spotter
+        </div>
+        <div className="mt-0.5 text-[11px] font-medium text-muted-foreground">
+          AI Workout Assistant
+        </div>
       </div>
     </div>
   );
 }
 
-function Navigation({
-  currentPath,
-  onNavigate,
-}: {
-  currentPath: string;
-  onNavigate?: () => void;
-}) {
+function Navigation({ currentPath, onNavigate }: { currentPath: string; onNavigate?: () => void }) {
   return (
     <nav aria-label="Main navigation" className="mt-9 space-y-1.5">
       {navigationItems.map((item) => {
@@ -64,9 +62,6 @@ function Navigation({
           >
             <Icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.9} />
             <span>{item.label}</span>
-            {item.label === "Live Session" && !active && (
-              <span className="ml-auto size-2 rounded-full bg-coral" aria-label="Demo mode" />
-            )}
           </Link>
         );
       })}
@@ -74,11 +69,17 @@ function Navigation({
   );
 }
 
-function SidebarContent({ currentPath, onNavigate }: { currentPath: string; onNavigate?: (() => void) | undefined }) {
+function SidebarContent({
+  currentPath,
+  onNavigate,
+}: {
+  currentPath: string;
+  onNavigate?: (() => void) | undefined;
+}) {
   return (
     <div className="flex h-full flex-col px-5 py-6">
       <Brand />
-      <Navigation currentPath={currentPath} onNavigate={onNavigate} />
+      <Navigation currentPath={currentPath} {...(onNavigate ? { onNavigate } : {})} />
       <div className="mt-auto rounded-[24px] border border-border/70 bg-card/85 p-4">
         <div className="mb-3 flex size-10 items-center justify-center rounded-2xl bg-peach text-coral">
           <Activity aria-hidden="true" className="size-5" />
@@ -195,7 +196,9 @@ export function SpotterLayout({ children }: { children: ReactNode }) {
                 <span className="flex size-8 items-center justify-center rounded-xl bg-peach text-xs font-bold text-deep-teal">
                   DA
                 </span>
-                <span className="hidden text-xs font-semibold text-foreground sm:block">Demo athlete</span>
+                <span className="hidden text-xs font-semibold text-foreground sm:block">
+                  Demo athlete
+                </span>
                 <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
               </button>
               {profileOpen && (

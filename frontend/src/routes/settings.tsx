@@ -8,7 +8,10 @@ export const Route = createFileRoute("/settings")({
       { title: "Settings | Spotter" },
       { name: "description", content: "Preview Spotter profile, camera, and display preferences." },
       { property: "og:title", content: "Settings | Spotter" },
-      { property: "og:description", content: "Example settings for the Spotter workout assistant." },
+      {
+        property: "og:description",
+        content: "Example settings for the Spotter workout assistant.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -17,5 +20,9 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsRoute() {
-  return <SpotterLayout><SettingsPage /></SpotterLayout>;
+  return (
+    <SpotterLayout>
+      <SettingsPage />
+    </SpotterLayout>
+  );
 }

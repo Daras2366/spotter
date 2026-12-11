@@ -6,12 +6,14 @@ venv/
 __pycache__/
 *.pyc
 .pytest_cache/
+.pytest_tmp/
 pytest-cache-files-*/
 *.py[cod]
 
 # Environment variables
 .env
 .env.*
+!frontend/.env.example
 .aws/
 *.pem
 *.key
@@ -59,6 +61,8 @@ outputs/
 *.part
 *.log
 *.swp
+validation_reps.csv
+validation_video_predictions.json
 
 # IDE and OS files
 .vscode/

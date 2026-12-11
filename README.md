@@ -2,19 +2,23 @@
 
 Spotter is a pose-based exercise research project with single-person webcam prototypes for standing curls and bodyweight squat counting. Squat mode can show experimental heel-lift research feedback when the original frozen model and capture requirements are met. Independent external validation is pending.
 
-## Frontend quick start
+## Live frontend quick start
 
-The TanStack Start app in `frontend/` runs independently with demonstration data for live sessions and session history. The FastAPI backend and connection to the Python ML pipeline are pending. The demo requires no Python environment, datasets, model weights, or API credentials.
+The Live Session route uses the existing local Python squat models. Dashboard and history still show clearly labeled demo data. From the repository root, install `requirements.txt` in Python 3.12 and ensure the existing Lite bundle and frozen ALEX/Zenodo artifacts are present. Start the backend in one PowerShell window:
 
-With Bun and Node.js installed, run from the repository root:
-
-```sh
-cd frontend
-bun install --frozen-lockfile
-bun run dev
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn backend.app:app --host 127.0.0.1 --port 8000
 ```
 
-Open the local URL printed by Vite. From `frontend/`, run `bun run test`, `bun run lint`, and `bun run build` to check the app.
+In a second PowerShell window:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:5173/live-session`, select **Start session**, and grant camera access. Vite uses port 5173 and stops if it is occupied. Use a clear side view with your whole body and feet in frame. The frontend requests a 30 FPS camera mode for preview and submits distinct frames to Lite inference at no more than 15 FPS. Browser feedback uses experimental ALEX depth and Zenodo back/heel pose models; it does not run the frozen Tasks Full heel classifier, whose original raw-capture contract requires genuine 30 FPS. The original webcam program remains available with `.\.venv\Scripts\python.exe webcam.py --exercise squat --view side --camera 0 --experimental-form`. For an alternate backend address, copy `frontend/.env.example` to `frontend/.env.local` and edit its URLs, then allow the frontend origin with `SPOTTER_ALLOWED_ORIGINS`. See [backend protocol](backend/README.md) for message shapes and limitations.
 
 ## Quick start (Windows PowerShell)
 
@@ -46,7 +50,7 @@ The counter uses visible hip, knee and ankle landmarks and timestamped knee-angl
 
 **Optional heel-lift research feedback.** Place the original trusted, locally frozen files at `data/models/phase8b6_tasks_full_v1/frozen_heel_lift.json` and `data/models/phase8b6_tasks_full_v1/frozen_heel_lift.joblib`. Keep them local under the source terms. The original manifest must match the model SHA-256, version, feature order, feature width, preprocessing, and threshold, and must specify the original side-view Tasks Full contract. Supply Google's official Pose Landmarker Full float16 v1 at `models/pose_landmarker_full.task`. Its SHA-256 must be `4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad`. See the [frozen model guide](squat_errors/phase8b6.md).
 
-A completed side-view rep can produce an experimental source-criterion detection or non-detection with an uncalibrated score, or an explicit abstention. A dedicated camera thread captures every delivered raw frame into a bounded in-memory buffer while Lite processes only the newest frame. The research path uses every unique real capture in the repetition, checks measured FPS within 0.5 of 30 and each inter-frame interval between 10 and 50 ms, then reprocesses with a fresh Full CPU VIDEO estimator. It uses measured FPS for feature resampling, as the offline contract does. The completion frame is included. Lower camera rates, gaps, occlusion, or an interval longer than the 768 MiB raw-frame buffer produce abstentions. At 1080 by 1920, that cap holds about 129 frames. Full inference uses one background worker; a rep completed while that worker is busy receives an abstention. No frames are saved or uploaded. Counting works with Lite alone. Recorded-input validation showed 1.9–2.4 seconds for post-rep Full inference on 64–79 frame repetitions, above the proposed 500 ms target. Physical webcam feedback remains to be checked by the owner. Depth and other named criteria remain offline.
+A completed side-view rep can produce an experimental source-criterion detection or non-detection with an uncalibrated score, or an explicit abstention. A dedicated camera thread captures every delivered raw frame into a bounded in-memory buffer while Lite processes only the newest frame. The research path uses every unique real capture in the repetition, checks measured FPS within 0.5 of 30 and each inter-frame interval between 10 and 50 ms, then reprocesses with a fresh Full CPU VIDEO estimator. It uses measured FPS for feature resampling, as the offline contract does. The completion frame is included. Lower camera rates, gaps, occlusion, or an interval longer than the 768 MiB raw-frame buffer produce abstentions. At 1080 by 1920, that cap holds about 129 frames. Full inference uses one background worker; a rep completed while that worker is busy receives an abstention. No frames are saved or uploaded. Counting works with Lite alone. Recorded-input validation showed 1.9–2.4 seconds for post-rep Full inference on 64–79 frame repetitions, above the proposed 500 ms target. Physical webcam feedback remains to be checked by the owner. The optional `--experimental-form` mode also runs frozen ALEX depth and Zenodo back/heel pose models on the Lite stream; the browser route uses this mode.
 
 Replay accepts a local JSON array of strictly increasing observations with `timestamp_ms`, `left`, and `right`. Knee angles are in degrees and missing angles use `null`.
 
@@ -60,7 +64,8 @@ The synthetic smoke test exercises the same tracker as the webcam. For a fully a
 
 | Path | Purpose |
 | --- | --- |
-| `frontend/` | Standalone TanStack Start demo app and frontend tests |
+| `frontend/` | TanStack Start app with a live squat route and demo dashboard/history |
+| `backend/` | Local FastAPI WebSocket adapter over the existing squat pipeline |
 | Root Python files | Live exercise capture, pose detection, geometry and repetition tracking |
 | `offline/` | REHAB24-6 video acquisition, preprocessing and squat event data |
 | `training/` | Historical squat counting and event detection experiments |

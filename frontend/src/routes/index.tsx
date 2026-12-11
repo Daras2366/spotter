@@ -6,9 +6,15 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Overview | Spotter" },
-      { name: "description", content: "Explore your bodyweight squat practice in the Spotter demo dashboard." },
+      {
+        name: "description",
+        content: "Explore your bodyweight squat practice in the Spotter demo dashboard.",
+      },
       { property: "og:title", content: "Overview | Spotter" },
-      { property: "og:description", content: "A warm, thoughtful dashboard for bodyweight squat practice." },
+      {
+        property: "og:description",
+        content: "A warm, thoughtful dashboard for bodyweight squat practice.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -17,5 +23,9 @@ export const Route = createFileRoute("/")({
 });
 
 function OverviewRoute() {
-  return <SpotterLayout><OverviewPage /></SpotterLayout>;
+  return (
+    <SpotterLayout>
+      <OverviewPage />
+    </SpotterLayout>
+  );
 }

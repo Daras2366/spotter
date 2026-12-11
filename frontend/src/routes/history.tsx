@@ -6,7 +6,10 @@ export const Route = createFileRoute("/history")({
   head: () => ({
     meta: [
       { title: "History | Spotter" },
-      { name: "description", content: "Browse illustrative bodyweight squat session history in Spotter." },
+      {
+        name: "description",
+        content: "Browse illustrative bodyweight squat session history in Spotter.",
+      },
       { property: "og:title", content: "History | Spotter" },
       { property: "og:description", content: "A sample workout history for the Spotter MVP." },
       { property: "og:type", content: "website" },
@@ -17,5 +20,9 @@ export const Route = createFileRoute("/history")({
 });
 
 function HistoryRoute() {
-  return <SpotterLayout><HistoryPage /></SpotterLayout>;
+  return (
+    <SpotterLayout>
+      <HistoryPage />
+    </SpotterLayout>
+  );
 }

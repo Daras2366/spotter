@@ -82,10 +82,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Spotter — Your AI Workout Assistant" },
-      { name: "description", content: "A thoughtful workout companion for bodyweight squat practice." },
+      {
+        name: "description",
+        content: "A thoughtful workout companion for bodyweight squat practice.",
+      },
       { name: "author", content: "Spotter" },
       { property: "og:title", content: "Spotter — Your AI Workout Assistant" },
-      { property: "og:description", content: "A thoughtful workout companion for bodyweight squat practice." },
+      {
+        property: "og:description",
+        content: "A thoughtful workout companion for bodyweight squat practice.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
