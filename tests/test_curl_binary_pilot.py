@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from curl_binary_pilot import MOTION_FIELDS, train_baselines, write_review_queue
+from research.curl.binary_pilot import MOTION_FIELDS, train_baselines, write_review_queue
 
 
 def test_review_queue_keeps_rule_boundaries_unverified_and_errors_unknown(tmp_path):

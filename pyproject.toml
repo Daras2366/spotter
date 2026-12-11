@@ -1,0 +1,3 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = [".venv", "frontend", "data", "models", "reports", ".pytest_tmp", ".test_tmp*"]

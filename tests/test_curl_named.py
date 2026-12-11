@@ -8,10 +8,10 @@ import numpy as np
 import pytest
 from sklearn.dummy import DummyClassifier
 
-from curl_named_features import (CLIP_FIELDS, clip_features, frame_features,
+from research.curl.named_features import (CLIP_FIELDS, clip_features, frame_features,
                                  from_pose_frame, lean_features, load_vpt, LEAN_FIELDS)
-from curl_named_train import recording_groups
-from pose_detector import Landmark, PoseFrame
+from research.curl.named_train import recording_groups
+from spotter_ml.core.pose_detector import Landmark, PoseFrame
 
 
 def pose(shift=0.0):
@@ -65,12 +65,12 @@ def test_duplicate_and_near_duplicate_recordings_share_group():
 
 
 def test_inference_uses_recording_and_frame_units(tmp_path, monkeypatch):
-    from curl_named_infer import analyze_video
-    from curl_offline import PoseInput
+    from research.curl.named_infer import analyze_video
+    from research.curl.offline import PoseInput
     source = pose()
     frames = [PoseInput(PoseFrame(i * 100, tuple(Landmark(*row, 1.0) for row in source), ()),
                         640, 480) for i in range(10)]
-    monkeypatch.setattr("curl_named_infer.video_inputs", lambda *_: iter(frames))
+    monkeypatch.setattr("research.curl.named_infer.video_inputs", lambda *_: iter(frames))
     meta = {"feature_schema": {"vpt": list(CLIP_FIELDS), "lean": list(LEAN_FIELDS)},
             "training_feature_ranges": {"vpt_q05": [-10.0] * len(CLIP_FIELDS),
                                         "vpt_q95": [10.0] * len(CLIP_FIELDS),

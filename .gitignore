@@ -65,6 +65,7 @@ validation_reps.csv
 validation_video_predictions.json
 
 # IDE and OS files
-.vscode/
+.vscode/*
+!.vscode/settings.json
 .DS_Store
 Thumbs.db

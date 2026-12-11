@@ -3,8 +3,8 @@ import unittest
 
 import numpy as np
 
-from capture_stream import CaptureStream
-from squat_research import HeelLiftResearch, sample_indices
+from spotter_ml.core.capture_stream import CaptureStream
+from spotter_ml.exercises.squat.tasks_full import HeelLiftResearch, sample_indices
 
 
 class FakeCamera:

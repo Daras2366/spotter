@@ -3,8 +3,8 @@
 import numpy as np
 import csv
 
-from curl_domain_shift import cache_target_poses, perturb, representation_columns
-from curl_named_features import CLIP_FIELDS, clip_features
+from research.curl.domain_shift import cache_target_poses, perturb, representation_columns
+from research.curl.named_features import CLIP_FIELDS, clip_features
 
 
 def moving_pose_sequence():
@@ -59,7 +59,7 @@ def test_existing_pose_cache_avoids_video_reprocessing(tmp_path, monkeypatch):
     cache.mkdir()
     np.savez_compressed(cache / "CLIP_001.npz", poses=moving_pose_sequence(),
                         timestamps=np.arange(12))
-    monkeypatch.setattr("curl_domain_shift.video_inputs",
+    monkeypatch.setattr("research.curl.domain_shift.video_inputs",
                         lambda *_: (_ for _ in ()).throw(AssertionError("video reprocessed")))
     rows = cache_target_poses(manifest, cache, tmp_path / "unused.task")
     assert rows[0]["decoded_frames"] == 12

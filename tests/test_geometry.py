@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from geometry import (
+from spotter_ml.core.geometry import (
     angle_at_point, angle_between_vectors, angular_velocity, euclidean_distance,
     normalize_vector, normalized_displacement,
 )

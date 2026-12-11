@@ -1,0 +1,15 @@
+{
+  "python-envs.defaultEnvManager": "ms-python.python:system",
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.pytest_tmp": true,
+    "**/.test_tmp*": true,
+    "**/pytest-cache-files-*": true,
+    "**/spotter_audit_tmp": true,
+    "**/.venv": true,
+    "**/node_modules": true,
+    "**/.output": true,
+    "**/dist": true
+  }
+}

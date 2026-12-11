@@ -32,7 +32,7 @@ Run in the repository root after permitted Phase 8A.3 preparation:
 .\.venv\Scripts\python.exe -m squat_errors.experiment boundary
 .\.venv\Scripts\python.exe -m squat_errors.experiment report
 .\.venv\Scripts\python.exe -m squat_errors.verify
-.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp=.test_tmp
+.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider
 .\.venv\Scripts\python.exe -m pip check
 ```
 

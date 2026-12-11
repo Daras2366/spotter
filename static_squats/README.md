@@ -53,11 +53,11 @@ Both sources have 33 MediaPipe-style joints, so knee/hip/foot/torso **geometry c
 
 ## Reproduce from the repository root
 
-The ZIP must be obtained from the [official Zenodo record](https://zenodo.org/records/17558630) and placed at `data/raw/zenodo_squat/Dataset.zip`; the archive's expected MD5 is `cebeb32ac04dab34d4abe9686a9fc5d3`. The official ResNet18 weights can be obtained with the commands below. The MediaPipe Lite task model is fetched by the existing `download_model.py` script. `manifest` must run before model training; changing its frozen split requires an explicitly new dataset version. These commands never edit the live webcam path:
+The ZIP must be obtained from the [official Zenodo record](https://zenodo.org/records/17558630) and placed at `data/raw/zenodo_squat/Dataset.zip`; the archive's expected MD5 is `cebeb32ac04dab34d4abe9686a9fc5d3`. The official ResNet18 weights can be obtained with the commands below. The MediaPipe Lite task model is fetched by the existing `scripts.setup.download_model` module. `manifest` must run before model training; changing its frozen split requires an explicitly new dataset version. These commands never edit the live webcam path:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe download_model.py
+.\.venv\Scripts\python.exe -m scripts.setup.download_model
 New-Item -ItemType Directory -Force data/models/phase8b3 | Out-Null
 Invoke-WebRequest https://download.pytorch.org/models/resnet18-f37072fd.pth -OutFile data/models/phase8b3/resnet18-f37072fd.pth
 Get-FileHash data/models/phase8b3/resnet18-f37072fd.pth -Algorithm SHA256
@@ -77,7 +77,7 @@ Get-FileHash data/models/phase8b3/resnet18-f37072fd.pth -Algorithm SHA256
 .\.venv\Scripts\python.exe -m static_squats.ablations
 .\.venv\Scripts\python.exe -m static_squats.occlusion
 .\.venv\Scripts\python.exe -m static_squats.report
-.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp=.test_tmp
+.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider
 .\.venv\Scripts\python.exe -m pip check
 git diff --check
 ```

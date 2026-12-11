@@ -23,7 +23,7 @@ From the repository root, using the existing Python 3.12 `.venv` and Lite pose m
 .\.venv\Scripts\python.exe -m offline.process_rehab --video data\raw\rehab24_6\PM_038-Camera18-30fps-transposed.mp4 --video-id PM_038 --camera Camera18
 .\.venv\Scripts\python.exe -m offline.process_rehab --video data\raw\rehab24_6\PM_118-Camera17-30fps.mp4 --video-id PM_118 --camera Camera17
 .\.venv\Scripts\python.exe -m offline.verify_outputs
-.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp=.test_tmp
+.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider
 ```
 
 Raw MP4 and annotations remain in ignored `data/raw/rehab24_6/`. Generated files remain in ignored `data/processed/rehab24_6/<video_id>_<camera>/`. To use another approved squat recording, list members with `offline.archive_sample`, then substitute its source ID and extracted filename.

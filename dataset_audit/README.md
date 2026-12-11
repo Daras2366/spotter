@@ -20,7 +20,7 @@ From the repository root in PowerShell:
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m dataset_audit.download_metadata
 .\.venv\Scripts\python.exe -m dataset_audit.eda_rehab
-.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider --basetemp=.test_tmp
+.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider
 ```
 
 `download_metadata.py` allows only three small REHAB24-6 files from the [official Zenodo record](https://zenodo.org/records/13305826), rejects files over 1 MB, and checks the source MD5 values. Source annotations remain untouched under ignored `data/raw/rehab24_6/`. `rehab.py` validates the semicolon-delimited table and adds exercise names and duration. Source frame intervals include both endpoints, so duration in seconds is `(last_frame - first_frame + 1) / 30`. `eda_rehab.py` writes an ignored JSON summary and stacked class-count chart under `reports/rehab24_6/`. No videos, 2D/3D joint archives, or model weights are downloaded.

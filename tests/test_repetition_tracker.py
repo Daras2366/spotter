@@ -1,7 +1,7 @@
 import pytest
 
-from curl_features import ArmResult, CurlFrame, FeatureValues
-from repetition_tracker import (
+from spotter_ml.exercises.curl.features import ArmResult, CurlFrame, FeatureValues
+from spotter_ml.exercises.curl.tracker import (
     CurlRepetitionTracker, FeatureSample, Phase, RepetitionSettings,
     format_diagnostic, summarize_repetition,
 )

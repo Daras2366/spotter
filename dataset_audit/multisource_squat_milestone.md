@@ -76,7 +76,7 @@ From the repository root, with the existing official QEVD labels and worker-ID m
 .\.venv\Scripts\python.exe -m dataset_audit.qevd_holdout_rates evaluate
 .\.venv\Scripts\python.exe -m dataset_audit.qevd_reps --expanded
 .\.venv\Scripts\python.exe -m dataset_audit.qevd_expand_infer 00017888
-.\.venv\Scripts\python.exe validate_live_squat_replay.py
+.\.venv\Scripts\python.exe -m scripts.replay.live_squat
 ```
 
 Downloads and pose extraction resume from verified local outputs. Model/report creation refuses to overwrite an existing artifact; use a separately versioned output when rerunning a training protocol. The research inference CLI validates the local model hash, feature order and estimator hash and prints a **clip-level source-label contrast** only.

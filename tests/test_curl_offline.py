@@ -2,11 +2,11 @@ from pathlib import Path
 
 import pytest
 
-from curl_features import CurlFeatureExtractor
-from curl_labels import assert_disjoint_groups, map_source_label, reviewed_binary
-from curl_offline import (FRAME_FIELDS, REP_FIELDS, OfflineCurlProcessor, PoseInput,
+from spotter_ml.exercises.curl.features import CurlFeatureExtractor
+from research.curl.labels import assert_disjoint_groups, map_source_label, reviewed_binary
+from research.curl.offline import (FRAME_FIELDS, REP_FIELDS, OfflineCurlProcessor, PoseInput,
                           RepInterval, load_rep_intervals, summarize_reps)
-from pose_detector import Landmark, PoseFrame
+from spotter_ml.core.pose_detector import Landmark, PoseFrame
 
 
 def pose(t: int, left_wrist=(0.6, 0.5), right_wrist=(0.9, 0.5), hidden=False):
