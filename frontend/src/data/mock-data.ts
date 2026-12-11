@@ -9,7 +9,8 @@ export const demoWorkoutSnapshot: LiveWorkoutSnapshot = {
     issue: "Heel Lift",
     result: "Likely",
     confidence: 72,
-    explanation: "A small heel lift may be visible as you rise. This is an experimental observation, not coaching advice.",
+    explanation:
+      "A small heel lift may be visible as you rise. This is an experimental observation, not coaching advice.",
   },
   unableToAssessReason:
     "This demo view includes an example where movement cannot be assessed clearly because visibility is limited.",

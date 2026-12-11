@@ -1,0 +1,2 @@
+# The router regenerates this file with LF on Windows; keep its checkout stable.
+frontend/src/routeTree.gen.ts text eol=lf

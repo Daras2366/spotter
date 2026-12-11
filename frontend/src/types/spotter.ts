@@ -41,3 +41,70 @@ export interface WeeklyActivityDay {
   day: string;
   repetitions: number;
 }
+
+export type LiveConnectionState =
+  | "idle"
+  | "requesting_camera"
+  | "connecting"
+  | "backend_unavailable"
+  | "loading_models"
+  | "waiting_for_position"
+  | "tracking"
+  | "tracking_lost"
+  | "ending"
+  | "error";
+
+export interface LiveLandmark {
+  x: number;
+  y: number;
+  z: number;
+  visibility: number | null;
+  presence: number | null;
+}
+
+export interface LiveDetectorResult {
+  state: "waiting" | "observing" | "prediction" | "unavailable" | "unsupported_view";
+  label:
+    | "source_error_detected"
+    | "source_error_not_detected"
+    | "source_depth_criterion_failed"
+    | "source_depth_criterion_met"
+    | null;
+  reason: string | null;
+  score: number | null;
+  score_description: string | null;
+  source: string;
+  model: string;
+  observation_unit: "completed_repetition" | "movement_window";
+  rep_id: number | null;
+  window_id: number | null;
+}
+
+export interface LiveCompletedRep {
+  rep_id: number;
+  timestamp_ms: number;
+  duration_ms: number | null;
+  pose_samples: number;
+  depth: LiveDetectorResult;
+}
+
+export interface SquatInferenceResult {
+  type: "result";
+  session_id: string;
+  frame_id: string;
+  timestamp_ms: number;
+  processing_ms: number;
+  frame_width: number;
+  frame_height: number;
+  pose_detected: boolean;
+  tracking_status: string;
+  view_status: string;
+  position_hint: string;
+  landmarks: LiveLandmark[];
+  repetitions: number;
+  partial_attempts: number;
+  phase: string;
+  detectors: { depth: LiveDetectorResult; back: LiveDetectorResult; heel: LiveDetectorResult };
+  completed_rep: LiveCompletedRep | null;
+  latest_completed_rep: LiveCompletedRep | null;
+}

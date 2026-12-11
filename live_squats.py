@@ -27,6 +27,7 @@ class LiveSquats:
         self.worker = ThreadPoolExecutor(max_workers=1) if self.research.frozen is not None else None
         self.pending = None
         self.feedback = None
+        self.last_rep = None
         self.quality = "No pose detected"
         self.show_diagnostics = False
         self.experimental = None
@@ -40,6 +41,7 @@ class LiveSquats:
         with self.buffer_lock:
             self.research.clear()
         self.feedback = None
+        self.last_rep = None
         if self.experimental is not None:
             self.experimental.reset()
 
@@ -84,6 +86,7 @@ class LiveSquats:
             self.experimental.update_frame(pose, width, height, self.tracker.phase.value)
         if rep is None:
             return
+        self.last_rep = rep
         if self.experimental is not None:
             self.experimental.update_rep(rep, width, height)
             if (not self.experimental.view_eligibility.side
