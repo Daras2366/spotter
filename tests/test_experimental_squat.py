@@ -5,6 +5,7 @@ from spotter_ml.exercises.squat.experimental import ExperimentalSquatForm
 from spotter_ml.core.camera_view import ViewEligibility, classify_view
 from spotter_ml.exercises.squat.tracker import Observation, Repetition
 from spotter_ml.exercises.squat.live import LiveSquats
+from backend.runtime import detector_result
 import numpy as np
 
 
@@ -119,3 +120,47 @@ def test_heel_hysteresis_requires_sustained_change():
     assert form._heel_status(.2) == "SOURCE ERROR"
     assert form._heel_status(.5) == "SOURCE ERROR"
     assert [form._heel_status(.2) for _ in range(3)][-1] == "SOURCE GOOD"
+
+
+def test_cropped_foot_abstains_without_blocking_back():
+    form = ExperimentalSquatForm("side")
+    original = pose()
+    points = list(original.normalized)
+    for index in (29, 30, 31, 32):
+        old = points[index]
+        points[index] = Landmark(old.x, .995, old.z, old.visibility)
+    cropped = PoseFrame(0, tuple(points), ())
+    for _ in range(5):
+        form.update_frame(cropped, 640, 480, "DESCENDING")
+    assert form.heel.status == "UNABLE"
+    assert form.calls["heel"] == 0
+    assert form.calls["back"] > 0
+
+
+def test_held_prediction_is_not_fresh_web_warning():
+    from spotter_ml.exercises.squat.experimental import Assessment
+    form = ExperimentalSquatForm("side")
+    form.window_id = 2
+    form.back = Assessment("SOURCE ERROR", "last moving pose", .95)
+    value = detector_result(form.back, "back", form)
+    assert value["state"] == "waiting"
+    assert value["label"] is None and value["score"] is None
+    assert value["window_id"] == 2
+
+
+def test_depth_abstains_when_bottom_landmarks_are_missing():
+    form = ExperimentalSquatForm("side")
+    source = pose()
+    points = list(source.normalized)
+    for index in (23, 24, 25, 26):
+        old = points[index]
+        points[index] = Landmark(old.x, old.y, old.z, 0)
+    obscured = PoseFrame(0, tuple(points), ())
+    angles = (170, 150, 130, 100, 80, 100, 130, 150, 165, 170)
+    samples = tuple(Observation(i * 80, angle, angle,
+                                PoseFrame(i * 80, (obscured if i == 4 else source).normalized, ()))
+                    for i, angle in enumerate(angles))
+    form.update_rep(Repetition(9, samples), 640, 480)
+    assert form.depth.status == "UNABLE"
+    assert "lowest position" in form.depth.reason
+    assert form.calls["depth"] == 0

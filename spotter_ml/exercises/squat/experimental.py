@@ -40,6 +40,20 @@ def _pose_array(pose) -> np.ndarray:
                        for p in pose.normalized], dtype=np.float32)
 
 
+def _foot_observable(array: np.ndarray, valid: np.ndarray, width: int, height: int) -> bool:
+    """Require one measurable, uncropped foot; a truncated edge is not heel evidence."""
+    for knee, ankle, heel, toe in ((25, 27, 29, 31), (26, 28, 30, 32)):
+        if not valid[[knee, ankle, heel, toe]].all():
+            continue
+        foot = array[[heel, toe], :2] * (width, height)
+        if (foot[:, 0].min() < 4 or foot[:, 0].max() > width - 4
+                or foot[:, 1].min() < 4 or foot[:, 1].max() > height - 4):
+            continue
+        if np.linalg.norm(foot[0] - foot[1]) >= 6:
+            return True
+    return False
+
+
 class ExperimentalSquatForm:
     """ALEX depth per completed rep; Zenodo back and heel per moving pose."""
 
@@ -93,8 +107,11 @@ class ExperimentalSquatForm:
         self.window_id = 0
         self.view_eligibility = ViewEligibility()
         self.calls = {"depth": 0, "back": 0, "heel": 0}
+        self.last_static_features = None
+        self.last_depth_features = None
 
     def update_frame(self, pose, width: int, height: int, phase: str):
+        self.last_static_features = None
         detected_view = self.view_eligibility.update(pose, width, height)
         moving = phase in ("DESCENDING", "BOTTOM / TURNING", "ASCENDING")
         if not moving:
@@ -136,8 +153,8 @@ class ExperimentalSquatForm:
         # The heel model needs an observed heel and toe on the same side.
         gates = {
             "back": (torso and (valid[25] or valid[26]), "shoulders, hips or knees outside frame"),
-            "heel": (torso and any(valid[[k, a, h, t]].all() for k, a, h, t in
-                                   ((25, 27, 29, 31), (26, 28, 30, 32))), "feet outside frame"),
+            "heel": (torso and _foot_observable(array, valid, width, height),
+                     "feet cropped, too small or not visible"),
         }
         if not any(ok for ok, _ in gates.values()):
             for name, (_, reason) in gates.items():
@@ -145,6 +162,7 @@ class ExperimentalSquatForm:
                 setattr(self, name, Assessment("UNABLE", reason))
             return
         x = static_features(array, valid, width, height).reshape(1, -1)
+        self.last_static_features = x.reshape(-1)
         for name, (ok, reason) in gates.items():
             if not ok:
                 self._scores[name].clear()
@@ -186,6 +204,7 @@ class ExperimentalSquatForm:
                 "SOURCE ERROR" if self._heel_state else "SOURCE GOOD")
 
     def update_rep(self, rep, width: int, height: int):
+        self.last_depth_features = None
         self.depth_observations = len(rep.samples)
         if self.view != "side":
             self.depth = Assessment("UNABLE", "ALEX depth requires side view", rep_id=rep.id)
@@ -202,6 +221,14 @@ class ExperimentalSquatForm:
             self.depth = Assessment("UNABLE", "side view changed or uncertain during rep", rep_id=rep.id)
             return
         poses = [_pose_array(rep.samples[i].pose) for i in indexes]
+        bottom_candidates = [(sum(rep.samples[i].angles) / len(rep.samples[i].angles), position)
+                             for position, i in enumerate(indexes) if rep.samples[i].angles]
+        bottom_reason = "lowest position was not tracked" if not bottom_candidates else None
+        if bottom_candidates:
+            bottom_valid = valid_image_landmarks(poses[min(bottom_candidates)[1]])
+            if not any(bottom_valid[[shoulder, hip, knee]].all() for shoulder, hip, knee in
+                       ((11, 23, 25), (12, 24, 26))):
+                bottom_reason = "hips and knees unavailable at lowest position"
         sequence = np.zeros((len(indexes), 33, 3), dtype=np.float32)
         for i, item in enumerate(poses):
             valid = valid_image_landmarks(item)
@@ -212,12 +239,16 @@ class ExperimentalSquatForm:
         source_scale = self._alex_source_aspect ** 2 * width / height
         values = (variable_sequence_features(sequence, aspect=source_scale) if fast
                   else sequence_features(sequence, aspect=source_scale))
+        x = values[list(SELECTED["hips_below_knees"])].reshape(1, -1)
+        self.last_depth_features = x.reshape(-1)
         relevant = max(values[FEATURES.index(f"{side}_hip_above_knee_torso_valid_ratio")]
                        for side in ("left", "right"))
         if relevant * len(sequence) < 4:
             self.depth = Assessment("UNABLE", "hips and knees not visible across rep", rep_id=rep.id)
             return
-        x = values[list(SELECTED["hips_below_knees"])].reshape(1, -1)
+        if bottom_reason:
+            self.depth = Assessment("UNABLE", bottom_reason, rep_id=rep.id)
+            return
         model = self.fast_depth_model if fast else self.depth_model
         score = float(model.predict_proba(x)[0, 1])
         self.depth_model_used = "ALEX fast" if fast else "ALEX"

@@ -29,6 +29,7 @@ class LiveSquats:
         self.feedback = None
         self.last_rep = None
         self.quality = "No pose detected"
+        self.last_features = None
         self.show_diagnostics = False
         self.experimental = None
         if experimental_form:
@@ -38,6 +39,7 @@ class LiveSquats:
     def reset(self):
         self.extractor.reset()
         self.tracker.reset()
+        self.last_features = None
         with self.buffer_lock:
             self.research.clear()
         self.feedback = None
@@ -73,6 +75,7 @@ class LiveSquats:
             self.pending = None
         height, width = frame.shape[:2]
         features = self.extractor.analyze(pose, width, height)
+        self.last_features = features
         observation = Observation(pose.timestamp_ms, features.left_knee_angle,
                                   features.right_knee_angle, pose)
         knees = len(observation.angles)

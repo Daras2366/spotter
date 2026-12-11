@@ -20,11 +20,15 @@ def detector_result(assessment, name: str, form) -> dict:
               "SOURCE CRITERION FAILED": "source_depth_criterion_failed",
               "SOURCE CRITERION MET": "source_depth_criterion_met"}
     state = states.get(assessment.status, "unavailable")
+    if assessment.reason == "last moving pose":
+        # A held standing result is context only, never fresh mistake evidence.
+        state = "waiting"
     if state == "unavailable" and "view" in assessment.reason:
         state = "unsupported_view"
-    return {"state": state, "label": labels.get(assessment.status),
+    return {"state": state, "label": None if assessment.reason == "last moving pose" else labels.get(assessment.status),
             "reason": assessment.reason or None,
-            "score": assessment.score, "score_description": "uncalibrated model probability" if assessment.score is not None else None,
+            "score": None if assessment.reason == "last moving pose" else assessment.score,
+            "score_description": "uncalibrated model probability" if assessment.score is not None and assessment.reason != "last moving pose" else None,
             "source": "ALEX-GYM-1" if name == "depth" else "Zenodo Squat Dataset",
             "model": form.depth_model_used if name == "depth" else f"Zenodo {name} XGBoost",
             "observation_unit": "completed_repetition" if name == "depth" else "movement_window",
@@ -47,6 +51,7 @@ class SquatSessionRuntime:
             raise
         self.last_timestamp_ms = -1
         self.last_completed = None
+        self.last_pose = None
         self.closed = False
 
     def process(self, frame: np.ndarray, frame_id: str, timestamp_ms: int) -> dict:
@@ -63,6 +68,7 @@ class SquatSessionRuntime:
             raise ValueError("Frame dimensions are outside the supported range")
         start = time.perf_counter()
         pose = self.detector.detect(frame, timestamp_ms)
+        self.last_pose = pose
         previous_count = self.squats.tracker.count
         self.squats.update(pose, frame)
         self.last_timestamp_ms = timestamp_ms
@@ -81,7 +87,7 @@ class SquatSessionRuntime:
             hint = "Turn side-on to the camera for experimental form analysis."
         elif view == "AMBIGUOUS":
             hint = "Hold a clear side view with your torso and one leg visible."
-        elif form.heel.reason == "feet outside frame":
+        elif form.heel.reason.startswith("feet "):
             hint = "Move farther back if you want heel feedback; back analysis can continue."
         else:
             hint = "Side view available. Begin standing and return to standing after each squat."
@@ -106,6 +112,7 @@ class SquatSessionRuntime:
             raise RuntimeError("Session is closed")
         self.squats.reset()
         self.last_completed = None
+        self.last_pose = None
         # VIDEO timestamps continue across reset; the browser clock never restarts.
         return {"type": "reset", "session_id": self.session_id, "repetitions": 0,
                 "partial_attempts": 0, "phase": self.squats.tracker.phase.value}
