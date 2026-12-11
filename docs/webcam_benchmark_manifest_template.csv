@@ -1,0 +1,1 @@
+participant_id,session_id,recording_id,scenario,view,camera_index,width,height,reported_fps,measured_fps,frame_count,video_sha256,video_path,timestamps_path,capture_metadata_path,annotation_path,split
