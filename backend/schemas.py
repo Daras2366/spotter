@@ -37,6 +37,7 @@ class CompletedRep(BaseModel):
     timestamp_ms: int
     duration_ms: int | None
     pose_samples: int
+    window_id: int | None
     depth: DetectorResult
 
 

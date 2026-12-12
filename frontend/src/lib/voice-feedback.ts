@@ -11,6 +11,7 @@ export class VoiceFeedback {
   private streaks = new Map<string, number>();
   private lastSpoken = -Infinity;
   private busy = false;
+  private generation = 0;
   private pendingCounts: { key: string; words: string }[] = [];
   constructor(
     private synth: Pick<SpeechSynthesis, "speak" | "cancel">,
@@ -19,6 +20,7 @@ export class VoiceFeedback {
   ) {}
 
   cancel() {
+    this.generation++;
     this.synth.cancel();
     this.busy = false;
     this.streaks.clear();
@@ -39,7 +41,11 @@ export class VoiceFeedback {
         detector.state === "prediction" &&
         detector.reason !== "last moving pose" &&
         detector.label === "source_error_detected";
-      this.streaks.set(key, eligible ? (this.streaks.get(key) ?? 0) + 1 : 0);
+      for (const previous of this.streaks.keys()) {
+        if (previous.startsWith(`${name}:window:`) && (previous !== key || !eligible))
+          this.streaks.delete(previous);
+      }
+      if (eligible) this.streaks.set(key, (this.streaks.get(key) ?? 0) + 1);
       if (eligible && this.streaks.get(key)! >= 3) this.say(key, WORDS[name], now);
     }
     const rep = result.completed_rep;
@@ -58,8 +64,10 @@ export class VoiceFeedback {
     }
     if (!count && now - this.lastSpoken < this.cooldownMs) return;
     const message = this.utterance(words);
+    const generation = this.generation;
     this.busy = true;
     message.onend = message.onerror = () => {
+      if (generation !== this.generation) return;
       this.busy = false;
       const next = this.pendingCounts.shift();
       if (next) this.say(next.key, next.words, Date.now(), true);

@@ -85,6 +85,7 @@ export interface LiveCompletedRep {
   timestamp_ms: number;
   duration_ms: number | null;
   pose_samples: number;
+  window_id?: number | null;
   depth: LiveDetectorResult;
 }
 

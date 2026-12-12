@@ -88,6 +88,34 @@ describe("live session records", () => {
     expect(loadSessions()).toEqual([report]);
   });
 
+  it("uses the completed rep's movement window when the current detectors have moved on", () => {
+    const recorder = new SessionRecorder("s4", "2026-01-01T00:00:00Z", 0);
+    for (let i = 0; i < 3; i++) recorder.add(frame());
+    recorder.add(
+      frame({
+        repetitions: 1,
+        detectors: {
+          depth: detector(null, null),
+          back: detector(null, 2),
+          heel: detector(null, 2),
+        },
+        completed_rep: {
+          rep_id: 1,
+          timestamp_ms: 500,
+          duration_ms: 400,
+          pose_samples: 10,
+          window_id: 1,
+          depth: { ...detector(null, null), rep_id: 1 },
+        },
+      }),
+    );
+    const report = recorder.finish(800);
+    expect(report.reps[0]?.back.status).toBe("detected");
+    expect(report.reps[0]?.depth.status).toBe("unable_to_assess");
+    expect(report.windows.find((window) => window.windowId === 1)?.repId).toBe(1);
+    expect(report.windows.find((window) => window.windowId === 2)?.repId).toBeNull();
+  });
+
   it("does not turn repeated standing feedback into a stable mistake", () => {
     const recorder = new SessionRecorder("s3", "2026-01-01T00:00:00Z", 0);
     recorder.add(frame());
@@ -105,6 +133,22 @@ describe("live session records", () => {
         }),
       );
     expect(recorder.finish(500).windows[0]!.back.status).toBe("unable_to_assess");
+  });
+
+  it("requires consecutive eligible frames for a window assessment", () => {
+    const recorder = new SessionRecorder("s5", "2026-01-01T00:00:00Z", 0);
+    const unavailable = frame({
+      detectors: {
+        depth: detector(null, null),
+        back: detector(null),
+        heel: detector(null),
+      },
+    });
+    recorder.add(frame());
+    recorder.add(frame());
+    recorder.add(unavailable);
+    recorder.add(frame());
+    expect(recorder.finish(500).windows[0]?.back.status).toBe("unable_to_assess");
   });
 
   it("deduplicates speech, respects overlap and cooldown, and clears on reset", () => {
@@ -133,5 +177,82 @@ describe("live session records", () => {
     expect(cancel).toHaveBeenCalled();
     for (let i = 0; i < 3; i++) voice.accept(frame(), 9000 + i * 100, false);
     expect(speak).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not speak queued rep numbers after mute or reset", () => {
+    const messages: SpeechSynthesisUtterance[] = [];
+    const speak = vi.fn();
+    const voice = new VoiceFeedback({ speak, cancel: vi.fn() }, (text) => {
+      const message = { text } as SpeechSynthesisUtterance;
+      messages.push(message);
+      return message;
+    });
+    for (let i = 0; i < 3; i++) voice.accept(frame(), 1000 + i, false);
+    const completed = frame({
+      completed_rep: {
+        rep_id: 1,
+        timestamp_ms: 500,
+        duration_ms: 400,
+        pose_samples: 10,
+        depth: detector(null, null),
+      },
+    });
+    voice.accept(completed, 1200, true);
+    voice.cancel();
+    messages[0]?.onend?.(new Event("end") as SpeechSynthesisEvent);
+    expect(speak).toHaveBeenCalledTimes(1);
+    voice.reset();
+    for (let i = 0; i < 3; i++) voice.accept(frame(), 9000 + i, false);
+    expect(speak).toHaveBeenCalledTimes(2);
+  });
+
+  it("applies a cooldown between distinct movement windows", () => {
+    const messages: SpeechSynthesisUtterance[] = [];
+    const speak = vi.fn();
+    const voice = new VoiceFeedback(
+      { speak, cancel: vi.fn() },
+      (words) => {
+        const message = { text: words } as SpeechSynthesisUtterance;
+        messages.push(message);
+        return message;
+      },
+      5000,
+    );
+    for (let i = 0; i < 3; i++) voice.accept(frame(), 1000 + i, false);
+    messages[0]?.onend?.(new Event("end") as SpeechSynthesisEvent);
+    const second = frame({
+      detectors: {
+        depth: detector(null, null),
+        back: detector("source_error_detected", 2),
+        heel: detector(null, 2),
+      },
+    });
+    for (let i = 0; i < 3; i++) voice.accept(second, 3000 + i, false);
+    expect(speak).toHaveBeenCalledTimes(1);
+    voice.accept(second, 7000, false);
+    expect(speak).toHaveBeenCalledTimes(2);
+  });
+
+  it("requires consecutive eligible frames before speaking", () => {
+    const speak = vi.fn();
+    const voice = new VoiceFeedback(
+      { speak, cancel: vi.fn() },
+      (words) => ({ text: words }) as SpeechSynthesisUtterance,
+    );
+    const unavailable = frame({
+      detectors: {
+        depth: detector(null, null),
+        back: detector(null),
+        heel: detector(null),
+      },
+    });
+    voice.accept(frame(), 1000, false);
+    voice.accept(frame(), 1001, false);
+    voice.accept(unavailable, 1002, false);
+    voice.accept(frame(), 1003, false);
+    expect(speak).not.toHaveBeenCalled();
+    voice.accept(frame(), 1004, false);
+    voice.accept(frame(), 1005, false);
+    expect(speak).toHaveBeenCalledTimes(1);
   });
 });

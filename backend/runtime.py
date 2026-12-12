@@ -79,6 +79,7 @@ class SquatSessionRuntime:
                                    "timestamp_ms": timestamp_ms,
                                    "duration_ms": rep.end_ms - rep.start_ms if rep else None,
                                    "pose_samples": len(rep.samples) if rep else 0,
+                                   "window_id": form.window_id or None,
                                    "depth": detector_result(form.depth, "depth", form)}
         view = form.view_eligibility.current
         if not pose.detected:

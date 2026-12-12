@@ -29,6 +29,8 @@ export function useSquatSession() {
   const readyRef = useRef(false);
   const inFlightRef = useRef(false);
   const resetPendingRef = useRef(false);
+  const endingRef = useRef(false);
+  const endTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sequenceRef = useRef(0);
   const lastSubmitRef = useRef(0);
   const lastFrameTimestampRef = useRef(-1);
@@ -45,6 +47,11 @@ export function useSquatSession() {
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
   const [cameraId, setCameraId] = useState("");
   const [mirrored, setMirrored] = useState(true);
+  const mirrorChosenRef = useRef(false);
+  const chooseMirrored = useCallback((value: boolean) => {
+    mirrorChosenRef.current = true;
+    setMirrored(value);
+  }, []);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [announceReps, setAnnounceReps] = useState(false);
   const [summary, setSummary] = useState<RecordedSession | null>(null);
@@ -68,15 +75,22 @@ export function useSquatSession() {
     }
     videoCallbackRef.current = null;
     if (durationTimerRef.current) clearInterval(durationTimerRef.current);
+    if (endTimerRef.current) clearTimeout(endTimerRef.current);
+    endTimerRef.current = null;
     captureTimerRef.current = null;
     durationTimerRef.current = null;
     readyRef.current = false;
     inFlightRef.current = false;
     resetPendingRef.current = false;
+    endingRef.current = false;
     const socket = socketRef.current;
     socketRef.current = null;
     if (socket && socket.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify({ type: "end" }));
+      try {
+        socket.send(JSON.stringify({ type: "end" }));
+      } catch {
+        /* Connection closed while ending. */
+      }
     }
     socket?.close();
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -88,8 +102,7 @@ export function useSquatSession() {
 
   useEffect(() => () => dispose(), [dispose]);
 
-  const stop = useCallback(() => {
-    setState("ending");
+  const finishSession = useCallback(() => {
     const record = recorderRef.current?.finish(Date.now()) ?? null;
     recorderRef.current = null;
     if (record) {
@@ -106,9 +119,25 @@ export function useSquatSession() {
     setState("idle");
   }, [dispose]);
 
+  const stop = useCallback(() => {
+    if (endingRef.current) return;
+    endingRef.current = true;
+    setState("ending");
+    if (captureTimerRef.current) clearTimeout(captureTimerRef.current);
+    if (videoCallbackRef.current !== null && videoRef.current?.cancelVideoFrameCallback)
+      videoRef.current.cancelVideoFrameCallback(videoCallbackRef.current);
+    videoCallbackRef.current = null;
+    if (inFlightRef.current && readyRef.current) {
+      endTimerRef.current = setTimeout(finishSession, 2000);
+    } else {
+      finishSession();
+    }
+  }, [finishSession]);
+
   const start = useCallback(async () => {
     if (startingRef.current || socketRef.current || streamRef.current) return;
     startingRef.current = true;
+    endingRef.current = false;
     const generation = ++generationRef.current;
     setError(null);
     setResult(null);
@@ -143,11 +172,12 @@ export function useSquatSession() {
       streamRef.current = stream;
       const track = stream.getVideoTracks()[0];
       const cameraLabel = track?.label ?? "";
-      setMirrored(
-        track?.getSettings().facingMode === "user" ||
-          (!track?.getSettings().facingMode &&
-            !/rear|back|environment|external|usb/i.test(cameraLabel)),
-      );
+      if (!mirrorChosenRef.current)
+        setMirrored(
+          track?.getSettings().facingMode === "user" ||
+            (!track?.getSettings().facingMode &&
+              !/rear|back|environment|external|usb/i.test(cameraLabel)),
+        );
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
@@ -224,6 +254,11 @@ export function useSquatSession() {
         canvas.toBlob(
           (blob) => {
             if (generation !== generationRef.current) return;
+            if (endingRef.current) {
+              inFlightRef.current = false;
+              finishSession();
+              return;
+            }
             if (!blob) {
               inFlightRef.current = false;
               scheduleCapture();
@@ -289,6 +324,11 @@ export function useSquatSession() {
           scheduleCapture();
         } else if (message.type === "result") {
           inFlightRef.current = false;
+          if (endingRef.current) {
+            recorderRef.current?.add(message as SquatInferenceResult);
+            finishSession();
+            return;
+          }
           if (resetPendingRef.current) {
             socket.send(JSON.stringify({ type: "reset" }));
             return;
@@ -328,6 +368,11 @@ export function useSquatSession() {
         } else if (message.type === "reset") {
           resetPendingRef.current = false;
           voiceRef.current?.reset();
+          receiptsRef.current = [];
+          lastSubmitRef.current = 0;
+          setInferenceFps(0);
+          setResponseLatencyMs(null);
+          setSkippedFrames(0);
           recorderRef.current = new SessionRecorder(
             `${message.session_id}:${Date.now()}`,
             new Date().toISOString(),
@@ -340,6 +385,10 @@ export function useSquatSession() {
           scheduleCapture();
         } else if (message.type === "error") {
           inFlightRef.current = false;
+          if (endingRef.current) {
+            finishSession();
+            return;
+          }
           if (message.code === "invalid_frame") {
             setError(message.detail);
             scheduleCapture();
@@ -352,12 +401,20 @@ export function useSquatSession() {
       };
       socket.onerror = () => {
         if (generation !== generationRef.current) return;
+        if (endingRef.current) {
+          finishSession();
+          return;
+        }
         setError("Cannot reach the local Spotter backend at 127.0.0.1:8000.");
         setState("backend_unavailable");
         dispose();
       };
       socket.onclose = () => {
         if (generation !== generationRef.current) return;
+        if (endingRef.current) {
+          finishSession();
+          return;
+        }
         setError(
           "Session connection was interrupted. The previous count is shown for reference; starting again begins a new session.",
         );
@@ -376,7 +433,7 @@ export function useSquatSession() {
     } finally {
       startingRef.current = false;
     }
-  }, [cameraId, dispose]);
+  }, [cameraId, dispose, finishSession]);
 
   const reset = useCallback(() => {
     if (!readyRef.current || !socketRef.current || socketRef.current.readyState !== WebSocket.OPEN)
@@ -400,7 +457,7 @@ export function useSquatSession() {
     cameraId,
     setCameraId,
     mirrored,
-    setMirrored,
+    setMirrored: chooseMirrored,
     voiceEnabled,
     setVoiceEnabled,
     announceReps,

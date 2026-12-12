@@ -47,6 +47,12 @@ export class SessionRecorder {
     this.inGap = lost;
     for (const name of ["back", "heel"] as const) {
       const detector = result.detectors[name];
+      for (const previous of this.windows.values()) {
+        if (previous.windowId !== detector.window_id) {
+          previous.streak[name] = 0;
+          previous.last[name] = "";
+        }
+      }
       if (detector.window_id == null) continue;
       let window = this.windows.get(detector.window_id);
       if (!window) {
@@ -60,7 +66,11 @@ export class SessionRecorder {
         };
         this.windows.set(detector.window_id, window);
       }
-      if (detector.state !== "prediction" || detector.reason === "last moving pose") continue;
+      if (detector.state !== "prediction" || detector.reason === "last moving pose") {
+        window.streak[name] = 0;
+        window.last[name] = "";
+        continue;
+      }
       const current = assessmentOf(detector);
       const key = current.status;
       window.streak[name] = window.last[name] === key ? window.streak[name] + 1 : 1;
@@ -73,7 +83,8 @@ export class SessionRecorder {
     }
     const completed = result.completed_rep;
     if (completed && !this.reps.has(completed.rep_id)) {
-      const windowId = result.detectors.back.window_id ?? result.detectors.heel.window_id;
+      const windowId =
+        completed.window_id ?? result.detectors.back.window_id ?? result.detectors.heel.window_id;
       const window = windowId == null ? undefined : this.windows.get(windowId);
       if (window) window.repId = completed.rep_id;
       this.reps.set(completed.rep_id, {
